@@ -83,7 +83,7 @@ async function renderNbaMatchday(league) {
       ${x.pH != null ? `<div class="mp-bar sm">
           <i class="a" style="width:${(1 - x.pH) * 100}%" data-tip="Gana ${esc(name(x.A))}|${pctTxt(1 - x.pH)}">${1 - x.pH > 0.12 ? pctTxt(1 - x.pH) : ''}</i>
           <i class="w" style="width:${x.pH * 100}%" data-tip="Gana ${esc(name(x.H))}|${pctTxt(x.pH)}">${x.pH > 0.12 ? pctTxt(x.pH) : ''}</i></div>
-        <div class="md-chips"><span data-tip="Diferencia esperada|${esc(spread)}">Hándicap: <b>${esc(spread)}</b></span><span data-tip="Puntos totales esperados|${fmt(x.ph + x.pa, 1)}">Total: <b>${half(x.ph + x.pa)}</b></span></div>`
+        <div class="md-chips"><span data-tip="Diferencia esperada|${esc(spread)}">Hándicap: <b>${esc(spread)}</b></span><span data-tip="Puntos totales esperados|${fmt(x.ph + x.pa, 1)}">Total: <b>${half(x.ph + x.pa)}</b></span><a class="cmp-chip" href="#/nba/comparar/${x.H.id}-${x.A.id}">⚔️ Comparar</a></div>`
         : x.state === 'pre' ? '<div class="sub">Sin datos suficientes para predecir.</div>' : ''}
     </article>`;
   };

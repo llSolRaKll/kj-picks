@@ -128,3 +128,6 @@
   .duel { grid-template-columns: 44px 1fr 44px; }
   .duel .dbar { display: none; }
 }
+.cmp-chip { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); padding: 3px 10px; border-radius: 999px; text-decoration: none; white-space: nowrap; }
+.cmp-chip:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+.nm-cmp { display: inline-block; margin-top: 10px; }

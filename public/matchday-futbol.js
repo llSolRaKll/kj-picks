@@ -63,7 +63,7 @@ async function renderMatchday(league) {
           <i class="w" style="width:${x.m.w * 100}%" data-tip="Gana ${esc(name(H))}|${pctTxt(x.m.w)}">${x.m.w > 0.12 ? pctTxt(x.m.w) : ''}</i>
           <i class="d" style="width:${x.m.d * 100}%" data-tip="Empate|${pctTxt(x.m.d)}">${x.m.d > 0.12 ? pctTxt(x.m.d) : ''}</i>
           <i class="l" style="width:${x.m.l * 100}%" data-tip="Gana ${esc(name(A))}|${pctTxt(x.m.l)}">${x.m.l > 0.12 ? pctTxt(x.m.l) : ''}</i></div>
-        <div class="md-chips"><span data-tip="Más de 2,5 goles|${pctTxt(x.m.over)}">+2,5: <b>${pctTxt(x.m.over)}</b></span><span data-tip="Ambos marcan|${pctTxt(x.m.btts)}">Ambos marcan: <b>${pctTxt(x.m.btts)}</b></span><span data-tip="Goles esperados en total|${fmt(x.lh + x.la, 2)}">Goles: <b>${fmt(x.lh + x.la, 1)}</b></span></div>`
+        <div class="md-chips"><span data-tip="Más de 2,5 goles|${pctTxt(x.m.over)}">+2,5: <b>${pctTxt(x.m.over)}</b></span><span data-tip="Ambos marcan|${pctTxt(x.m.btts)}">Ambos marcan: <b>${pctTxt(x.m.btts)}</b></span><span data-tip="Goles esperados en total|${fmt(x.lh + x.la, 2)}">Goles: <b>${fmt(x.lh + x.la, 1)}</b></span><a class="cmp-chip" href="#/${league.slug}/comparar/${H.id}-${A.id}">⚔️ Comparar</a></div>`
         : x.state === 'pre' ? '<div class="sub">Sin datos suficientes para predecir.</div>' : ''}
     </article>`;
   };

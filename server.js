@@ -3,6 +3,7 @@
 // Uso: node server.js  ->  http://localhost:3000
 const http = require('http');
 const https = require('https');
+const zlib = require('zlib');
 const fs = require('fs');
 const path = require('path');
 
@@ -17,15 +18,26 @@ const cache = new Map();
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 
+// Pide los datos comprimidos (más rápido) y los descomprime; también cubre respuestas de error comprimidas
 function fetchUpstream(url) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'KJPicks/1.0', Accept: 'application/json' } }, (res) => {
-      let body = '';
-      res.setEncoding('utf8');
-      res.on('data', (c) => (body += c));
-      res.on('end', () => resolve({ status: res.statusCode, body }));
+    https.get(url, { headers: { 'User-Agent': 'KJPicks/1.0', Accept: 'application/json', 'Accept-Encoding': 'gzip, deflate, br' } }, (res) => {
+      const enc = res.headers['content-encoding'];
+      const stream = enc === 'gzip' ? res.pipe(zlib.createGunzip()) : enc === 'deflate' ? res.pipe(zlib.createInflate())
+        : enc === 'br' ? res.pipe(zlib.createBrotliDecompress()) : res;
+      const chunks = [];
+      stream.on('data', (c) => chunks.push(c));
+      stream.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') }));
+      stream.on('error', reject);
     }).on('error', reject);
   });
+}
+
+// Si varias peticiones iguales llegan a la vez, se hace una sola llamada a ESPN
+const inflight = new Map();
+function fetchShared(url) {
+  if (!inflight.has(url)) inflight.set(url, fetchUpstream(url).finally(() => inflight.delete(url)));
+  return inflight.get(url);
 }
 
 async function handleApi(req, res, urlObj) {
@@ -39,7 +51,7 @@ async function handleApi(req, res, urlObj) {
     return res.end(hit.body);
   }
   try {
-    const r = await fetchUpstream(target);
+    const r = await fetchShared(target);
     if (r.status === 200) cache.set(target, { t: Date.now(), body: r.body });
     res.writeHead(r.status, { 'Content-Type': 'application/json' });
     res.end(r.body);

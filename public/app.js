@@ -266,7 +266,7 @@ async function nextGame(league, teamId) {
   const me = c.competitors.find((x) => String(x.id) === String(teamId)) || c.competitors[0];
   const op = c.competitors.find((x) => x !== me) || {};
   return { date: new Date(e.date), home: me.homeAway === 'home', live: c.status?.type?.state === 'in',
-    opp: op.team?.displayName || '?', oppAbbr: op.team?.abbreviation || '', oppLogo: teamLogo(op.team || {}), venue: c.venue?.fullName || '' };
+    oppId: op.id || op.team?.id, opp: op.team?.displayName || '?', oppAbbr: op.team?.abbreviation || '', oppLogo: teamLogo(op.team || {}), venue: c.venue?.fullName || '' };
 }
 // "Hoy · 21:00", "Mañana · 20:30", "sáb 29 nov · 18:30"
 function whenText(date) {
@@ -457,7 +457,8 @@ async function renderRoster(league, teamId) {
       <div class="nm-mid">${g.live ? '<span class="nm-live">● En juego</span>' : `<span class="nm-day">${esc(whenText(g.date).split(' · ')[0])}</span><span class="nm-time">${esc(g.date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }))}</span>`}
         <small>${g.home ? 'En casa' : 'Fuera'}</small></div>
       <div class="nm-team"><img src="${esc(g.home ? g.oppLogo : teamLogo(team))}" alt="" ${imgFallback}><b>${esc(g.home ? g.oppAbbr || g.opp : team.abbreviation || team.displayName)}</b></div>
-    </div>${g.venue ? `<div class="sub nm-venue">📍 ${esc(g.venue)}</div>` : ''}`;
+    </div>${g.venue ? `<div class="sub nm-venue">📍 ${esc(g.venue)}</div>` : ''}
+    ${g.oppId ? `<a class="cmp-chip nm-cmp" href="#/${league.slug}/comparar/${g.home ? teamId : g.oppId}-${g.home ? g.oppId : teamId}">⚔️ Comparar con ${esc(g.oppAbbr || g.opp)}</a>` : ''}`;
   }).catch(() => { const box = document.getElementById('nextMatch'); if (box) box.innerHTML = '<div class="empty">No se pudo cargar.</div>'; });
   teamForm(league, teamId).then((list) => {
     const box = document.getElementById('lastGames');

@@ -100,7 +100,7 @@ $env:PORT=8080; node server.js   # Windows PowerShell
 
 ```
 kj-picks/
-├── server.js              # Servidor: sirve la web y hace de proxy (con caché) a la API de ESPN
+├── server.js              # Servidor: sirve la web y hace de proxy a la API de ESPN (caché, compresión y peticiones compartidas)
 ├── public/                # La web
 │   ├── index.html
 │   ├── app.js             # Navegación, clasificaciones, equipos, fichas de jugador
