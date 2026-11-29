@@ -16,6 +16,7 @@ const VIEWS = [
   { id: 'lideres', name: 'Líderes' },
   { id: 'equipos', name: 'Equipos' },
   { id: 'partidos', name: '📅 Partidos' },
+  { id: 'comparar', name: '⚔️ Comparar' },
   { id: 'predicciones', name: '🔮 Predicciones', noUcl: true },
 ];
 const viewsFor = (league) => VIEWS.filter((v) => !(v.noUcl && league.zones === 'ucl') && !(v.soccerOnly && league.sport !== 'soccer'));
@@ -159,6 +160,7 @@ async function router() {
     else if (view === 'equipos') await renderTeams(league);
     else if (view === 'equipo') await renderRoster(league, id);
     else if (view === 'jugador') await renderPlayer(league, id);
+    else if (view === 'comparar') await renderCompare(league, id);
     else if (view === 'partidos') await (league.sport === 'basketball' ? renderNbaMatchday(league) : renderMatchday(league));
     else if (view === 'predicciones' && league.zones !== 'ucl') await (league.sport === 'basketball' ? renderPredictions(league) : renderSoccerPredictions(league));
     else await renderStandings(league);

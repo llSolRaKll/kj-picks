@@ -52,6 +52,9 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - En ambos, rankings de los **favoritos más claros** y de los partidos con más puntos o goles esperados.
 - **🎯 ¿Acierta el modelo?:** se rehace la predicción de los partidos ya jugados de los últimos días (solo con los datos previos a cada uno) y se muestra el % de aciertos, el acierto en favoritos claros, en +2,5 y ambos marcan (fútbol), el error en el total (NBA), la puntuación Brier y la **calibración** (probabilidad prevista frente a lo que pasó de verdad).
 
+### ⚔️ Comparar equipos
+- Elige dos equipos de cualquier liga: predicción del partido si jugaran hoy, estadísticas **cara a cara** con el mejor resaltado, forma de los últimos 5 y enfrentamientos de la temporada.
+
 ### 🔮 Predicciones
 - **NBA:** puntos, rebotes y asistencias previstos para el próximo partido de los jugadores más destacados, con rango probable, confianza y probabilidad de superar su media.
 - **Fútbol:** tiros a puerta, tiros, goles y asistencias previstos para los máximos goleadores y asistentes, con la probabilidad de cada línea (marca gol, doblete, 2+ tiros a puerta…) según un modelo de Poisson, su gráfico de los últimos 10 partidos y el detalle de los últimos 5.
@@ -111,6 +114,7 @@ kj-picks/
 │   ├── matchday-nba.js    # Partidos NBA de los próximos días con predicciones
 │   ├── projection.js      # Proyección de final de temporada (Monte Carlo)
 │   ├── backtest.js        # ¿Acierta el modelo? Comprobación con partidos ya jugados
+│   ├── compare.js         # Comparador de equipos
 │   ├── styles.css · home.css · more.css
 │   ├── fx/                # Componentes de React Bits ya compilados
 │   └── img/               # Logo, favicon y fondos
