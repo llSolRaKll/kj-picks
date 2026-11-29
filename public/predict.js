@@ -150,6 +150,42 @@ async function predictPlayer(league, p, defense, leaguePA) {
   };
 }
 
+// Defensa NBA (puntos encajados por partido) a partir de la clasificación, con caché
+let nbaCtxPromise = null;
+function nbaContext() {
+  nbaCtxPromise ||= api('site/v2/sports/basketball/nba/standings').then((standings) => {
+    const defense = {};
+    for (const g of standings.children || []) for (const e of g.standings.entries) {
+      defense[e.team.id] = { pa: getStat(e, 'avgPointsAgainst').v, name: e.team.displayName, record: getStat(e, 'overall').d };
+    }
+    return { defense, leaguePA: mean(Object.values(defense).map((d) => d.pa).filter(Boolean)) };
+  }).catch((e) => { nbaCtxPromise = null; throw e; });
+  return nbaCtxPromise;
+}
+
+// Tarjeta de predicción del próximo partido para la ficha de un jugador NBA
+async function playerNbaPrediction(league, a) {
+  const { defense, leaguePA } = await nbaContext();
+  const r = await predictPlayer(league, { id: a.id, name: a.displayName, team: a.team.abbreviation, teamId: a.team.id, img: a.headshot?.href }, defense, leaguePA);
+  if (!r.stats) return '';
+  const when = r.live ? 'En juego' : r.nextDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }) + ' · ' + r.nextDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const tile = (icon, name, prev, s, unit) => {
+    const diff = s.pred - s.season;
+    return `<div class="kpi has-spot">${SPOT}<span>${icon} ${esc(name)} ${prev}</span><b>${cu(s.pred, 1)}</b>
+      <small><span class="${diff >= 0 ? 'up-t' : 'down-t'}">${diff >= 0 ? '▲' : '▼'} ${fmt(Math.abs(diff), 1)}</span> vs media ${fmt(s.season, 1)}${s.conf ? ' · confianza ' + s.conf.toLowerCase() : ''}</small>
+      <small>Rango <span class="pp-p">${fmt(s.low, 0)}–${fmt(s.high, 0)}</span>${s.pOverAvg != null ? ` · supera su media: <span class="pp-p">${fmt(s.pOverAvg * 100, 0)}%</span>` : ''}</small></div>`;
+  };
+  const P = r.stats.PTS, R = r.stats.REB, A = r.stats.AST;
+  const sum = { pred: P.pred + R.pred + A.pred, season: P.season + R.season + A.season };
+  const sig = Math.sqrt(P.sigma ** 2 + R.sigma ** 2 + A.sigma ** 2);
+  Object.assign(sum, { low: Math.max(0, sum.pred - 0.84 * sig), high: sum.pred + 0.84 * sig, pOverAvg: 1 - normCdf((sum.season - sum.pred) / sig) });
+  return `<div class="card pp-card"><div class="card-head"><div><h2>🔮 Predicción para el próximo partido</h2>
+      <div class="sub">${r.home ? 'vs' : '@'} <b>${esc(r.opp.name || '')}</b>${r.opp.record ? ` (${esc(r.opp.record)})` : ''} · ${esc(when)}</div></div>
+      <a class="more-btn" href="#/nba/predicciones">Ver todas las predicciones</a></div>
+    <div class="kpis">${tile('🏀', 'Puntos', 'previstos', P)}${tile('💪', 'Rebotes', 'previstos', R)}${tile('🎯', 'Asistencias', 'previstas', A)}${tile('➕', 'P+R+A', 'previstos', sum)}</div>
+    <p class="note">ⓘ Algoritmo KJ Picks: media ponderada de la temporada y la forma reciente, ajustada por la defensa del rival, casa/fuera, minutos, descanso e historial contra el rival. El rango cubre ~60% de los escenarios.</p></div>`;
+}
+
 async function renderPredictions(league) {
   const progress = (n, total) => {
     const el = document.getElementById('predProgress');

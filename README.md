@@ -40,7 +40,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - Cada equipo muestra sus **últimos 5 resultados** y su **próximo rival** con fecha y hora.
 - **Equipos de fútbol:** predicción del próximo partido (goles esperados, probabilidad de victoria, empate o derrota, resultado más probable, más de 2,5 goles, ambos marcan y portería a cero) y estadísticas de la temporada: goles a favor y en contra, casa vs fuera, rachas y gráfico partido a partido.
 - Plantilla agrupada por posición, con buscador.
-- **Ficha de jugador:** medias por partido, porcentajes de tiro (en fútbol, precisión, conversión y goles por tiro), **predicción de su próximo partido** en fútbol, totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
+- **Ficha de jugador:** medias por partido, porcentajes de tiro (en fútbol, precisión, conversión y goles por tiro), **predicción de su próximo partido** (NBA: puntos, rebotes, asistencias y P+R+A; fútbol: tiros a puerta, tiros, goles y asistencias), totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
 
 ### 📅 Partidos (fútbol)
 - Todos los partidos de los próximos 10 días de cada liga, agrupados por día, con resultados en vivo.

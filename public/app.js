@@ -544,12 +544,14 @@ async function renderPlayer(league, playerId) {
   if (a.team) setCrumbs([[GROUPS[league.group].name], [league.name, `#/${league.slug}/clasificacion`], [a.team.displayName, `#/${league.slug}/equipo/${a.team.id}`], [a.displayName]]);
   const state = { data: first, season: first.filters?.find((f) => f.name === 'season')?.value, last: 'all', phase: 'all', stat: null };
 
-  // Fútbol: predicción del próximo partido (se calcula una vez y se pinta en cada redibujado)
-  const predBox = !isNba && league.zones !== 'ucl' && a.team?.id && typeof playerSoccerPrediction === 'function';
+  // Predicción del próximo partido (NBA y fútbol) (se calcula una vez y se pinta en cada redibujado)
+  const predFn = isNba ? (typeof playerNbaPrediction === 'function' ? playerNbaPrediction : null)
+    : league.zones !== 'ucl' && typeof playerSoccerPrediction === 'function' ? playerSoccerPrediction : null;
+  const predBox = !!(predFn && a.team?.id);
   let predHtml = predBox ? '<div class="card sk" style="height:150px"></div>' : '';
   if (predBox) {
     const page = location.hash;
-    playerSoccerPrediction(league, a).then((h) => { predHtml = h; if (location.hash === page) { const el = document.getElementById('playerPred'); if (el) el.innerHTML = h; } })
+    predFn(league, a).then((h) => { predHtml = h; if (location.hash === page) { const el = document.getElementById('playerPred'); if (el) el.innerHTML = h; } })
       .catch(() => { predHtml = ''; const el = document.getElementById('playerPred'); if (el) el.innerHTML = ''; });
   }
 
