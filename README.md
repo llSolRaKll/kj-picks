@@ -42,10 +42,12 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - Plantilla agrupada por posición, con buscador.
 - **Ficha de jugador:** medias por partido, porcentajes de tiro (en fútbol, precisión, conversión y goles por tiro), **predicción de su próximo partido** (NBA: puntos, rebotes, asistencias y P+R+A; fútbol: tiros a puerta, tiros, goles y asistencias), totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
 
-### 📅 Partidos (fútbol)
-- Todos los partidos de los próximos 10 días de cada liga, agrupados por día, con resultados en vivo.
-- Predicción de cada partido: goles esperados, probabilidad 1X2, resultado más probable, más de 2,5 goles y ambos marcan.
-- Rankings de los **favoritos más claros** y de los **partidos con más goles esperados**.
+### 📅 Partidos
+- **NBA:** partidos de los próximos 4 días con puntos esperados de cada equipo, probabilidad de victoria, hándicap, total de puntos y aviso de back-to-back.
+- **Fútbol:**
+  - Todos los partidos de los próximos 10 días de cada liga, agrupados por día, con resultados en vivo.
+  - Predicción de cada partido: goles esperados, probabilidad 1X2, resultado más probable, más de 2,5 goles y ambos marcan.
+- En ambos, rankings de los **favoritos más claros** y de los partidos con más puntos o goles esperados.
 
 ### 🔮 Predicciones
 - **NBA:** puntos, rebotes y asistencias previstos para el próximo partido de los jugadores más destacados, con rango probable, confianza y probabilidad de superar su media.
@@ -102,7 +104,8 @@ kj-picks/
 │   ├── predict.js         # Predicciones NBA (puntos, rebotes, asistencias)
 │   ├── predict-futbol.js  # Predicciones de fútbol (tiros a puerta, tiros, goles, asistencias)
 │   ├── team-futbol.js     # Estadísticas de equipo y predicción de partido (Poisson)
-│   ├── matchday-futbol.js # Partidos de los próximos días con predicciones
+│   ├── matchday-futbol.js # Partidos de fútbol de los próximos días con predicciones
+│   ├── matchday-nba.js    # Partidos NBA de los próximos días con predicciones
 │   ├── styles.css · home.css · more.css
 │   ├── fx/                # Componentes de React Bits ya compilados
 │   └── img/               # Logo, favicon y fondos
