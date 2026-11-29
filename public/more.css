@@ -69,3 +69,20 @@
 .pj-cell b { position: relative; font-weight: 700; }
 .pj-bar { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); height: 70%; width: calc(var(--w) * 0.85); border-radius: 5px; background: color-mix(in srgb, var(--accent) 28%, transparent); }
 .pj-bar.bad { background: color-mix(in srgb, #e5484d 30%, transparent); }
+
+/* Móvil: con 5 pestañas, la barra superior se desplaza en horizontal en lugar de desbordar la página */
+@media (max-width: 760px) {
+  .tabs { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { flex: 0 0 auto; }
+  .md-grid { grid-template-columns: 1fr; }
+  .mp-teams img { width: 42px; height: 42px; }
+  .mp-score span { font-size: 26px; }
+}
+@media (max-width: 560px) {
+  .leader-top { gap: 10px; padding: 12px; }
+  .leader-top img { width: 48px; height: 48px; }
+  .leader-top > div:not(.leader-val) { min-width: 0; }
+  .leader-top small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hero .team-logo { max-width: 40%; }
+}
