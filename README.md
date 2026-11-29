@@ -42,6 +42,11 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - Plantilla agrupada por posición, con buscador.
 - **Ficha de jugador:** medias por partido, porcentajes de tiro (en fútbol, precisión, conversión y goles por tiro), **predicción de su próximo partido** en fútbol, totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
 
+### 📅 Partidos (fútbol)
+- Todos los partidos de los próximos 10 días de cada liga, agrupados por día, con resultados en vivo.
+- Predicción de cada partido: goles esperados, probabilidad 1X2, resultado más probable, más de 2,5 goles y ambos marcan.
+- Rankings de los **favoritos más claros** y de los **partidos con más goles esperados**.
+
 ### 🔮 Predicciones
 - **NBA:** puntos, rebotes y asistencias previstos para el próximo partido de los jugadores más destacados, con rango probable, confianza y probabilidad de superar su media.
 - **Fútbol:** tiros a puerta, tiros, goles y asistencias previstos para los máximos goleadores y asistentes, con la probabilidad de cada línea (marca gol, doblete, 2+ tiros a puerta…) según un modelo de Poisson, su gráfico de los últimos 10 partidos y el detalle de los últimos 5.
@@ -97,6 +102,7 @@ kj-picks/
 │   ├── predict.js         # Predicciones NBA (puntos, rebotes, asistencias)
 │   ├── predict-futbol.js  # Predicciones de fútbol (tiros a puerta, tiros, goles, asistencias)
 │   ├── team-futbol.js     # Estadísticas de equipo y predicción de partido (Poisson)
+│   ├── matchday-futbol.js # Partidos de los próximos días con predicciones
 │   ├── styles.css · home.css · more.css
 │   ├── fx/                # Componentes de React Bits ya compilados
 │   └── img/               # Logo, favicon y fondos

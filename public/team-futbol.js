@@ -47,6 +47,14 @@ function seasonSummary(games) {
   };
 }
 
+// Goles esperados [equipo, rival] con ataque/defensa de cada uno (70% temporada + 30% últimos 5)
+function expectedGoals(games, opGames, mu, home) {
+  const blend = (list, k) => { const all = mean(list.map((g) => g[k])); const l5 = mean(list.slice(-5).map((g) => g[k])); return list.length >= 5 ? 0.7 * all + 0.3 * l5 : all; };
+  const atkMe = blend(games, 'gf') / mu, defMe = blend(games, 'ga') / mu;
+  const atkOp = blend(opGames, 'gf') / mu, defOp = blend(opGames, 'ga') / mu;
+  return [clamp(mu * atkMe * defOp * (home ? 1.1 : 0.9), 0.15, 4.5), clamp(mu * atkOp * defMe * (home ? 0.9 : 1.1), 0.15, 4.5)];
+}
+
 function matchModel(lh, la) {
   let w = 0, d = 0, l = 0, over = 0, btts = 0, csH = 0, csA = 0, best = { p: 0 };
   for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
@@ -86,12 +94,8 @@ async function renderSoccerTeamExtras(league, team, teamId) {
     const home = me.homeAway === 'home';
     const mu = ctx.leagueGA;
     const opGames = await teamMatches(league, op.id).catch(() => []);
-    const blend = (list, k) => { const all = mean(list.map((g) => g[k])); const l5 = mean(list.slice(-5).map((g) => g[k])); return list.length >= 5 ? 0.7 * all + 0.3 * l5 : all; };
     if (mu && opGames.length) {
-      const atkMe = blend(games, 'gf') / mu, defMe = blend(games, 'ga') / mu;
-      const atkOp = blend(opGames, 'gf') / mu, defOp = blend(opGames, 'ga') / mu;
-      const lMe = clamp(mu * atkMe * defOp * (home ? 1.1 : 0.9), 0.15, 4.5);
-      const lOp = clamp(mu * atkOp * defMe * (home ? 0.9 : 1.1), 0.15, 4.5);
+      const [lMe, lOp] = expectedGoals(games, opGames, mu, home);
       const m = matchModel(lMe, lOp);
       const opName = op.team?.displayName || 'Rival', meName = team.displayName || 'Equipo';
       const opLogo = teamLogo(op.team || {}), meLogo = teamLogo(team);
