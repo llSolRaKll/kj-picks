@@ -1,0 +1,73 @@
+/* KJ Picks – Proyección de final de temporada (simulación de Monte Carlo)
+ *
+ * Fútbol: la fuerza de cada equipo son sus goles a favor y en contra por partido, regresados a la media
+ *   de la liga con 3 partidos "ficticios" de media. Cada partido que le queda se simula contra un rival
+ *   medio con el modelo de Poisson (victoria / empate / derrota).
+ * NBA: su % de victorias regresado un 30% hacia el 50%, partido a partido.
+ * En cada simulación la fuerza de cada equipo varía un poco (incertidumbre de la estimación).
+ * Se simula la temporada SIMS veces y se cuenta cuántas veces acaba cada equipo en cada zona.
+ */
+const SIMS = 4000;
+const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+
+const PROJ_ZONES = {
+  liga: { total: (n) => (n - 1) * 2, zones: [['Campeón', (p) => p === 1], ['Champions', (p) => p <= 4], ['Descenso', (p, n) => p > n - 3, true]] },
+  ucl: { total: () => 8, zones: [['Top 8', (p) => p <= 8], ['Top 24', (p) => p <= 24], ['Eliminado', (p) => p > 24, true]] },
+  nba: { total: () => 82, zones: [['1º de conf.', (p) => p === 1], ['Playoffs', (p) => p <= 6], ['Play-in', (p) => p > 6 && p <= 10]] },
+};
+
+function projectStandings(league, entries) {
+  const cfg = PROJ_ZONES[league.zones];
+  const n = entries.length;
+  if (!cfg || n < 2) return null;
+  const isNba = league.sport === 'basketball';
+  const total = cfg.total(n);
+  const teams = entries.map((e) => {
+    const gp = getStat(e, 'gamesPlayed').v ?? ((getStat(e, 'wins').v || 0) + (getStat(e, 'losses').v || 0) + (getStat(e, 'ties').v || 0));
+    return { id: e.team.id, e, gp, left: Math.max(0, total - gp), now: isNba ? getStat(e, 'wins').v || 0 : getStat(e, 'points').v || 0,
+      gf: getStat(e, 'pointsFor').v || 0, ga: getStat(e, 'pointsAgainst').v || 0, w: getStat(e, 'wins').v || 0 };
+  });
+  if (teams.every((t) => !t.gp)) return null;
+  const mu = teams.reduce((s, t) => s + t.gf, 0) / Math.max(1, teams.reduce((s, t) => s + t.gp, 0));
+  for (const t of teams) {
+    if (isNba) { const wp = t.gp ? t.w / t.gp : 0.5; t.pw = 0.5 + 0.7 * (wp - 0.5); t.exp = t.now + t.left * t.pw; continue; }
+    const lf = (t.gf + 3 * mu) / (t.gp + 3), la = (t.ga + 3 * mu) / (t.gp + 3);
+    const m = matchModel(lf, la);
+    t.pw = m.w; t.pd = m.d;
+    t.exp = t.now + t.left * (3 * m.w + m.d);
+  }
+  const counts = teams.map(() => cfg.zones.map(() => 0));
+  const pts = new Array(n);
+  const idx = teams.map((_, i) => i);
+  for (let s = 0; s < SIMS; s++) {
+    for (let i = 0; i < n; i++) {
+      const t = teams[i]; let p = t.now;
+      // Incertidumbre sobre la fuerza real del equipo: en cada simulación su probabilidad de ganar varía un poco
+      const pw = clamp(t.pw + gauss() * (isNba ? 0.05 : 0.07), 0.02, 0.95);
+      for (let g = 0; g < t.left; g++) { const r = Math.random(); p += isNba ? (r < pw ? 1 : 0) : r < pw ? 3 : r < pw + t.pd ? 1 : 0; }
+      pts[i] = p + Math.random() * 0.01; // desempate aleatorio
+    }
+    idx.sort((a, b) => pts[b] - pts[a]);
+    idx.forEach((ti, k) => cfg.zones.forEach(([, f], z) => { if (f(k + 1, n)) counts[ti][z]++; }));
+  }
+  const out = {};
+  teams.forEach((t, i) => { out[t.id] = { exp: t.exp, left: t.left, probs: counts[i].map((c) => c / SIMS) }; });
+  return { byId: out, zones: cfg.zones, unit: isNba ? 'victorias' : 'puntos' };
+}
+
+function projectionCard(league, entries, proj, title) {
+  if (!proj) return '';
+  const rows = [...entries].sort((a, b) => proj.byId[b.team.id].exp - proj.byId[a.team.id].exp);
+  const pc = (x) => (x < 0.005 ? '<span class="muted-s">–</span>' : x > 0.995 ? '>99%' : fmt(x * 100, 0) + '%');
+  const cell = (x, bad) => `<td class="pj-cell"><span class="pj-bar ${bad ? 'bad' : ''}" style="--w:${x * 100}%"></span><b>${pc(x)}</b></td>`;
+  return `<div class="card pj-card"><div class="card-head"><div><h2>🔮 Proyección de final de temporada${title ? ' · ' + esc(title) : ''}</h2>
+      <div class="sub">${fmt(SIMS, 0)} simulaciones del resto de la temporada · ${proj.unit} esperados al final</div></div></div>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th class="l">Equipo</th><th>Quedan</th><th>${proj.unit === 'puntos' ? 'Pts' : 'V'} proy.</th>${proj.zones.map(([z]) => `<th>${esc(z)}</th>`).join('')}</tr></thead><tbody>
+      ${rows.map((e, i) => { const p = proj.byId[e.team.id]; return `<tr class="click" onclick="location.hash='#/${league.slug}/equipo/${e.team.id}'"><td><span class="pos">${i + 1}</span></td>
+        <td class="l"><span class="team-cell"><img src="${esc(teamLogo(e.team))}" alt="" ${imgFallback}>${esc(e.team.shortDisplayName || e.team.displayName)}</span></td>
+        <td>${p.left}</td><td class="pts-cell">${fmt(p.exp, 0)}</td>${p.probs.map((x, z) => cell(x, proj.zones[z][2])).join('')}</tr>`; }).join('')}
+    </tbody></table></div>
+    <p class="note">ⓘ ${league.sport === 'basketball'
+      ? 'Cada partido restante se simula con el % de victorias del equipo acercado un 30% al 50% (regresión a la media). No tiene en cuenta el calendario concreto ni lesiones.'
+      : 'Cada partido restante se simula con un modelo de Poisson a partir de los goles a favor y en contra del equipo, acercados a la media de la liga, con un margen de incertidumbre sobre su nivel real. No tiene en cuenta el calendario concreto ni los desempates oficiales.'}</p></div>`;
+}

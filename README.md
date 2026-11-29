@@ -31,6 +31,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 ### Clasificación
 - Tabla de cada liga con zonas (playoffs y play-in, Champions, Europa League, descenso).
 - **Forma de los últimos 5 partidos** de cada equipo.
+- **🔮 Proyección de final de temporada:** 4.000 simulaciones de Monte Carlo del resto de la temporada con los puntos (o victorias) esperados y la probabilidad de cada equipo de ser campeón, entrar en Champions o descender (en la NBA: 1º de conferencia, playoffs y play-in).
 - Gráfico de barras con la métrica que elijas: puntos, % de victorias, goles a favor o en contra…
 
 ### Líderes
@@ -107,6 +108,7 @@ kj-picks/
 │   ├── team-futbol.js     # Estadísticas de equipo y predicción de partido (Poisson)
 │   ├── matchday-futbol.js # Partidos de fútbol de los próximos días con predicciones
 │   ├── matchday-nba.js    # Partidos NBA de los próximos días con predicciones
+│   ├── projection.js      # Proyección de final de temporada (Monte Carlo)
 │   ├── styles.css · home.css · more.css
 │   ├── fx/                # Componentes de React Bits ya compilados
 │   └── img/               # Logo, favicon y fondos

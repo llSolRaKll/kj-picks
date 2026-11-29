@@ -329,6 +329,7 @@ async function renderStandings(league) {
     ? (getStat(b, 'winPercent').v - getStat(a, 'winPercent').v)
     : ((getStat(a, 'rank').v ?? 99) - (getStat(b, 'rank').v ?? 99) || getStat(b, 'points').v - getStat(a, 'points').v));
   const go = (e) => onClickId(() => (location.hash = `#/${league.slug}/equipo/${e.team.id}`));
+  const projCache = new Map(); // la simulación se hace una sola vez por grupo
 
   const draw = () => {
     clickHandlers = [];
@@ -353,10 +354,13 @@ async function renderStandings(league) {
           : `<table><thead><tr><th>#</th><th class="l">Equipo</th><th>PJ</th><th>G</th><th>E</th><th>P</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th><th class="l">Últimos 5</th></tr></thead><tbody>
             ${entries.map((e, i) => row(e, i, `<td>${getStat(e, 'gamesPlayed').d}</td><td>${getStat(e, 'wins').d}</td><td>${getStat(e, 'ties').d}</td><td>${getStat(e, 'losses').d}</td>
               <td>${getStat(e, 'pointsFor').d}</td><td>${getStat(e, 'pointsAgainst').d}</td><td>${getStat(e, 'pointDifferential').d}</td><td class="pts-cell">${getStat(e, 'points').d}</td><td class="l">${formSlot(e.team.id)}</td>`)).join('')}</tbody></table>`;
+        if (typeof projectStandings === 'function' && !projCache.has(g)) {
+          try { projCache.set(g, projectStandings(league, entries)); } catch (err) { console.error(err); projCache.set(g, null); }
+        }
         return `<div class="grid2 wide-left">
           <div class="card"><div class="card-head"><h2>${esc(g.name || league.name)}</h2>${legend}</div><div class="table-wrap">${table}</div></div>
           <div class="card"><div class="card-head"><div><h2>${esc(m[1])}</h2><div class="sub">${groups.length > 1 ? esc(g.name) + ' · ' : ''}ordenado de mayor a menor</div></div></div>${hbars(chartItems)}</div>
-        </div>`;
+        </div>${projCache.get(g) ? projectionCard(league, entries, projCache.get(g), groups.length > 1 ? g.name : '') : ''}`;
       }).join('');
     document.getElementById('metric').onchange = (e) => { state.metric = e.target.value; draw(); };
     fillForms(league);
