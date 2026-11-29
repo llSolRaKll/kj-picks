@@ -434,9 +434,12 @@ async function renderRoster(league, teamId) {
         <div id="nextMatch"><div class="sk" style="height:96px"></div></div></div>
       <div class="card"><div class="card-head"><div><h2>Últimos 5 partidos</h2><div class="sub">Del más antiguo al más reciente</div></div><div id="formSummary"></div></div>
         <div class="last-games" id="lastGames">${'<div class="sk" style="height:96px"></div>'.repeat(5)}</div></div>
-    </div>` +
+    </div>` + (league.sport === 'soccer' ? '<div id="teamStats"><div class="sk" style="height:260px"></div></div>' : '') +
     keys.map((k) => `<section class="pgroup"><div class="group-title">${esc(POS_ES[league.sport][k] || k)} · ${groups[k].length}</div>
       <div class="players">${groups[k].map(card).join('')}</div></section>`).join('');
+  if (league.sport === 'soccer' && typeof renderSoccerTeamExtras === 'function') {
+    renderSoccerTeamExtras(league, team, teamId).catch(() => { const b = document.getElementById('teamStats'); if (b) b.innerHTML = ''; });
+  }
   nextGame(league, teamId).then((g) => {
     const box = document.getElementById('nextMatch');
     if (!box) return;

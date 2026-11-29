@@ -38,6 +38,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 
 ### Equipos y jugadores
 - Cada equipo muestra sus **últimos 5 resultados** y su **próximo rival** con fecha y hora.
+- **Equipos de fútbol:** predicción del próximo partido (goles esperados, probabilidad de victoria, empate o derrota, resultado más probable, más de 2,5 goles, ambos marcan y portería a cero) y estadísticas de la temporada: goles a favor y en contra, casa vs fuera, rachas y gráfico partido a partido.
 - Plantilla agrupada por posición, con buscador.
 - **Ficha de jugador:** medias por partido, porcentajes de tiro (en fútbol, precisión, conversión y goles por tiro), **predicción de su próximo partido** en fútbol, totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
 
@@ -94,7 +95,8 @@ kj-picks/
 │   ├── leaders-nba.js     # Líderes NBA por secciones
 │   ├── leaders-futbol.js  # Líderes de fútbol por secciones y ranking de equipos
 │   ├── predict.js         # Predicciones NBA (puntos, rebotes, asistencias)
-│   ├── predict-futbol.js  # Predicciones de fútbol (tiros a puerta)
+│   ├── predict-futbol.js  # Predicciones de fútbol (tiros a puerta, tiros, goles, asistencias)
+│   ├── team-futbol.js     # Estadísticas de equipo y predicción de partido (Poisson)
 │   ├── styles.css · home.css · more.css
 │   ├── fx/                # Componentes de React Bits ya compilados
 │   └── img/               # Logo, favicon y fondos
