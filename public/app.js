@@ -539,6 +539,15 @@ async function renderPlayer(league, playerId) {
   if (a.team) setCrumbs([[GROUPS[league.group].name], [league.name, `#/${league.slug}/clasificacion`], [a.team.displayName, `#/${league.slug}/equipo/${a.team.id}`], [a.displayName]]);
   const state = { data: first, season: first.filters?.find((f) => f.name === 'season')?.value, last: 'all', phase: 'all', stat: null };
 
+  // Fútbol: predicción del próximo partido (se calcula una vez y se pinta en cada redibujado)
+  const predBox = !isNba && league.zones !== 'ucl' && a.team?.id && typeof playerSoccerPrediction === 'function';
+  let predHtml = predBox ? '<div class="card sk" style="height:150px"></div>' : '';
+  if (predBox) {
+    const page = location.hash;
+    playerSoccerPrediction(league, a).then((h) => { predHtml = h; if (location.hash === page) { const el = document.getElementById('playerPred'); if (el) el.innerHTML = h; } })
+      .catch(() => { predHtml = ''; const el = document.getElementById('playerPred'); if (el) el.innerHTML = ''; });
+  }
+
   const loadSeason = async (season) => {
     loading('player');
     state.data = await api(`web/common/v3/sports/${league.sport}/${league.slug}/athletes/${playerId}/gamelog?season=${season}`);
@@ -549,7 +558,11 @@ async function renderPlayer(league, playerId) {
   const draw = () => {
     clickHandlers = [];
     const d = state.data;
-    const { metrics, pcts, games: all } = parseGamelog(d);
+    const { metrics, pcts: pcts0, games: all } = parseGamelog(d);
+    // En fútbol se calculan porcentajes de eficiencia de tiro a partir de los totales
+    const has = (k) => metrics.some((m) => m.key === k);
+    const pcts = isNba ? pcts0 : [['Precisión', 'SOG', 'SHOT'], ['Conversión', 'G', 'SOG'], ['Goles por tiro', 'G', 'SHOT']]
+      .filter(([, m, t]) => has(m) && has(t)).map(([key, made, att]) => ({ key, made, att }));
     const phases = [...new Set(all.map((g) => g.phase))];
     let games = state.phase === 'all' ? all : all.filter((g) => g.phase === state.phase);
     if (state.last !== 'all') games = games.slice(0, +state.last);
@@ -560,6 +573,7 @@ async function renderPlayer(league, playerId) {
     const seasons = d.filters?.find((f) => f.name === 'season')?.options || [];
     const wins = games.filter((g) => g.result === 'W').length;
     const losses = games.filter((g) => g.result === 'L').length;
+    const draws = games.filter((g) => g.result === 'T' || g.result === 'D').length;
     const kpiKeys = isNba ? ['PTS', 'REB', 'AST', 'STL', 'BLK', 'MIN'] : order.filter((k) => !['RC'].includes(k)).slice(0, 6);
     const chartGames = [...games].reverse();
     const dateStr = (g, long) => (g.date ? g.date.toLocaleDateString('es-ES', long ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: '2-digit', month: '2-digit' }) : '');
@@ -580,7 +594,7 @@ async function renderPlayer(league, playerId) {
             ${a.citizenship ? `<span class="chip">${a.flag?.href ? `<img src="${esc(a.flag.href)}" alt="">` : ''}${esc(a.citizenship)}</span>` : ''}
           </div>
         </div>
-        <div class="hero-record"><div><b>${cu(games.length, 0)}</b><span>Partidos</span></div><div><b>${wins}-${losses}</b><span>V-D</span></div>
+        <div class="hero-record"><div><b>${cu(games.length, 0)}</b><span>Partidos</span></div>${isNba ? `<div><b>${wins}-${losses}</b><span>V-D</span></div>` : `<div><b>${wins}-${draws}-${losses}</b><span>V-E-D</span></div>`}
           ${isNba ? `<div><b>${fmt(avg.PTS, 1)}</b><span>Puntos/p</span></div>` : `<div><b>${fmt(tot.G, 0)}</b><span>Goles</span></div>`}</div>
       </section>
 
@@ -589,6 +603,8 @@ async function renderPlayer(league, playerId) {
         ${phases.length > 1 ? field('Fase', `<select id="phase"><option value="all">Todas</option>${phases.map((p) => `<option ${p === state.phase ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`) : ''}
         ${field('Partidos', `<div class="seg" id="last">${[['all', 'Todos'], ['5', 'Últ. 5'], ['10', 'Últ. 10'], ['20', 'Últ. 20']].map(([v, n]) => `<button type="button" data-v="${v}" class="${v === state.last ? 'on' : ''}">${n}</button>`).join('')}</div>`)}
       </div>
+
+      ${predBox ? '<div id="playerPred"></div>' : ''}
 
       ${games.length ? `
       <div class="kpis">${kpiKeys.filter((k) => avg[k] != null).map((k) => `<div class="kpi has-spot">${SPOT}<span>${esc(mName(k))} / partido</span><b>${cu(avg[k], isNba ? 1 : 2)}</b><small>Total ${fmt(tot[k], 0)} · Máx. ${fmt(max[k], 0)}</small></div>`).join('')}
@@ -604,7 +620,7 @@ async function renderPlayer(league, playerId) {
       <div class="grid2">
         <div class="card"><div class="card-head"><div><h2>Medias por partido</h2><div class="sub">${games.length} partidos seleccionados</div></div></div>
           ${hbars(order.map((k) => ({ label: mName(k), sub: shortName(k), value: avg[k], display: fmt(avg[k], 2), tip: `${mName(k)}|Media: ${fmt(avg[k], 2)} por partido|Total: ${fmt(tot[k], 0)} · Máximo: ${fmt(max[k], 0)}` })))}</div>
-        ${pcts.length ? `<div class="card"><div class="card-head"><div><h2>Porcentajes de tiro</h2><div class="sub">Anotados / intentados</div></div></div>
+        ${pcts.length ? `<div class="card"><div class="card-head"><div><h2>${isNba ? 'Porcentajes de tiro' : 'Eficiencia de tiro'}</h2><div class="sub">${isNba ? 'Anotados / intentados' : 'Precisión = a puerta / tiros · Conversión = goles / a puerta'}</div></div></div>
             ${hbars(pcts.map((p) => ({ label: statName(p.key), sub: `${tot[p.made]}/${tot[p.att]}`, value: avg[p.key] ?? 0 })), { pct: true })}
             <div class="card-head" style="margin-top:22px"><div><h2>Totales</h2><div class="sub">Suma de los partidos seleccionados</div></div></div>
             ${hbars(order.slice(0, 8).map((k) => ({ label: mName(k), value: tot[k], display: fmt(tot[k], 0) })))}</div>`
@@ -623,6 +639,7 @@ async function renderPlayer(league, playerId) {
         <tfoot><tr><td colspan="3">Media</td>${order.map((k) => `<td class="${k === state.stat ? 'hl' : ''}">${fmt(avg[k], 1)}</td>`).join('')}${pcts.map((p) => `<td>${avg[p.key] == null ? '–' : fmt(avg[p.key] * 100, 1)}</td>`).join('')}</tr></tfoot>
       </table></div></div>` : '<div class="card empty">No hay partidos registrados para esta selección. Prueba con otra temporada.</div>'}`;
 
+    const pb = document.getElementById('playerPred'); if (pb) pb.innerHTML = predHtml;
     const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onchange = (e) => fn(e.target.value); };
     on('season', (v) => loadSeason(v).catch(fail));
     on('phase', (v) => { state.phase = v; draw(); });

@@ -88,6 +88,46 @@ function predictSoccerStat(key, games, ctx) {
   };
 }
 
+// Defensa de cada equipo (goles encajados por partido) y media de la liga, a partir de la clasificación
+const ctxCache = new Map();
+function soccerContext(league) {
+  if (!ctxCache.has(league.slug)) {
+    ctxCache.set(league.slug, api(`site/v2/sports/soccer/${league.slug}/standings`).then((standings) => {
+      const defense = {};
+      for (const g of (standings.children?.length ? standings.children : [standings])) {
+        for (const e of g.standings?.entries || []) {
+          const gp = getStat(e, 'gamesPlayed').v;
+          defense[e.team.id] = { ga: gp ? getStat(e, 'pointsAgainst').v / gp : null, name: e.team.displayName, rank: getStat(e, 'rank').v };
+        }
+      }
+      return { defense, leagueGA: mean(Object.values(defense).map((d) => d.ga).filter((x) => x != null)) };
+    }).catch((e) => { ctxCache.delete(league.slug); throw e; }));
+  }
+  return ctxCache.get(league.slug);
+}
+
+// Tarjeta de predicción del próximo partido para la ficha de un jugador de fútbol
+async function playerSoccerPrediction(league, a) {
+  const { defense, leagueGA } = await soccerContext(league);
+  const r = await predictScorer(league, { id: a.id, name: a.displayName, team: a.team.displayName, teamId: a.team.id, teamLogo: teamLogo(a.team) }, defense, leagueGA);
+  if (!r.stats) return '';
+  const pctTxt = (x) => fmt(x * 100, 0) + '%';
+  const when = r.nextDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }) + ' · ' + r.nextDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const tiles = Object.entries(SOC_PRED_STATS).map(([k, S]) => {
+    const s = r.stats[k];
+    const ln = (x) => LINE_NAME[k]?.[x] || `${x}+`;
+    const diff = s.pred - s.season;
+    return `<div class="kpi has-spot">${SPOT}<span>${S.icon} ${esc(S.name)} ${S.prev}</span><b>${cu(s.pred, 2)}</b>
+      <small><span class="${diff >= 0 ? 'up-t' : 'down-t'}">${diff >= 0 ? '▲' : '▼'} ${fmt(Math.abs(diff), 2)}</span> vs media ${fmt(s.season, 2)} · confianza ${s.conf.toLowerCase()}</small>
+      <small>${s.probs.slice(0, 2).map((x) => `${esc(ln(x.k))}: <span class="pp-p">${pctTxt(x.p)}</span>`).join(' · ')}</small></div>`;
+  }).join('');
+  return `<div class="card pp-card"><div class="card-head"><div><h2>🔮 Predicción para el próximo partido</h2>
+      <div class="sub">${r.home ? 'vs' : '@'} <b>${esc(r.opp.name || '')}</b>${r.opp.rank ? ` (${r.opp.rank}º)` : ''} · ${esc(when)}</div></div>
+      <a class="more-btn" href="#/${league.slug}/predicciones">Ver todas las predicciones</a></div>
+    <div class="kpis">${tiles}</div>
+    <p class="note">ⓘ Algoritmo KJ Picks: media ponderada de la temporada y la forma reciente, ajustada por la defensa del rival, casa/fuera, descanso e historial contra el rival. Probabilidades con un modelo de Poisson.</p></div>`;
+}
+
 async function predictScorer(league, p, defense, leagueGA) {
   const [gl, sched] = await Promise.all([
     api(`web/common/v3/sports/soccer/${league.slug}/athletes/${p.id}/gamelog`),
@@ -130,18 +170,10 @@ async function renderSoccerPredictions(league) {
   app.innerHTML = `<div class="skeleton"><div class="card pred-loading" id="predProgress">Cargando máximos goleadores y asistentes…</div>
     <div class="pred-grid">${'<div class="sk" style="height:340px"></div>'.repeat(6)}</div></div>`;
 
-  const [stats, standings] = await Promise.all([
+  const [stats, { defense, leagueGA }] = await Promise.all([
     api(`site/site/v2/sports/soccer/${league.slug}/statistics`),
-    api(`site/v2/sports/soccer/${league.slug}/standings`),
+    soccerContext(league),
   ]);
-  const defense = {};
-  for (const g of (standings.children?.length ? standings.children : [standings])) {
-    for (const e of g.standings?.entries || []) {
-      const gp = getStat(e, 'gamesPlayed').v;
-      defense[e.team.id] = { ga: gp ? getStat(e, 'pointsAgainst').v / gp : null, name: e.team.displayName, rank: getStat(e, 'rank').v };
-    }
-  }
-  const leagueGA = mean(Object.values(defense).map((d) => d.ga).filter((x) => x != null));
   const toP = (l) => ({ id: l.athlete.id, name: l.athlete.displayName, team: l.athlete.team?.displayName || '',
     teamId: l.athlete.team?.id, teamLogo: teamLogo(l.athlete.team || {}) });
   const byId = new Map();

@@ -39,7 +39,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 ### Equipos y jugadores
 - Cada equipo muestra sus **últimos 5 resultados** y su **próximo rival** con fecha y hora.
 - Plantilla agrupada por posición, con buscador.
-- **Ficha de jugador:** medias por partido, porcentajes de tiro, totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
+- **Ficha de jugador:** medias por partido, porcentajes de tiro (en fútbol, precisión, conversión y goles por tiro), **predicción de su próximo partido** en fútbol, totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
 
 ### 🔮 Predicciones
 - **NBA:** puntos, rebotes y asistencias previstos para el próximo partido de los jugadores más destacados, con rango probable, confianza y probabilidad de superar su media.

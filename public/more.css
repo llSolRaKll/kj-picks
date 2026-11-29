@@ -8,3 +8,10 @@
 .more-toggle span { color: var(--text-2); font-weight: 500; }
 .more-toggle:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); border-color: var(--accent); transform: translateY(-1px); }
 .more-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Tarjeta de predicción en la ficha de jugador de fútbol */
+.pp-card .kpi small { display: block; margin-top: 4px; }
+.pp-card .up-t { color: var(--accent); font-weight: 700; }
+.pp-card .down-t { color: #e5484d; font-weight: 700; }
+.pp-card a.more-btn { text-decoration: none; }
+.pp-card .pp-p { color: var(--text); font-weight: 700; }
