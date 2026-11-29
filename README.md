@@ -43,7 +43,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 
 ### 🔮 Predicciones
 - **NBA:** puntos, rebotes y asistencias previstos para el próximo partido de los jugadores más destacados, con rango probable, confianza y probabilidad de superar su media.
-- **Fútbol:** tiros a puerta previstos de los máximos goleadores, con la probabilidad de hacer 1, 2 o 3 o más (modelo de Poisson) y su detalle en los últimos 5 partidos.
+- **Fútbol:** tiros a puerta, tiros, goles y asistencias previstos para los máximos goleadores y asistentes, con la probabilidad de cada línea (marca gol, doblete, 2+ tiros a puerta…) según un modelo de Poisson, su gráfico de los últimos 10 partidos y el detalle de los últimos 5.
 
 <details>
 <summary><b>¿Cómo funciona el algoritmo?</b></summary>
