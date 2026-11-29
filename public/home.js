@@ -22,7 +22,7 @@ function renderHome() {
           <p>Estadísticas de la NBA y de las grandes ligas de fútbol, con el registro partido a partido de cada jugador y un algoritmo que estima su próximo partido.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#/nba/predicciones">🔮 Ver predicciones NBA</a>
-            <a class="btn btn-ghost" href="#/nba/lideres">🏆 Líderes NBA</a>
+            <a class="btn btn-ghost" href="#/nba/partidos">📅 Partidos NBA</a>
             <a class="btn btn-ghost" href="#/esp.1/clasificacion">⚽ Fútbol</a>
           </div>
           <div class="home-stats"><div><b>${cu(n, 0)}</b><span>Competiciones</span></div><div><b>${cu(2, 0)}</b><span>Deportes</span></div><div><b>${cu(1000, 0, '', '+')}</b><span>Jugadores</span></div></div>
@@ -34,6 +34,11 @@ function renderHome() {
     <section class="home-sec">
       <div class="sec-head"><div><h2>🏀 Partidos NBA de hoy</h2><span class="sub" id="todayDate"></span></div><a class="sec-link" href="#/nba/clasificacion">Clasificación NBA →</a></div>
       <div class="games-row" id="todayGames">${sk(118, 5)}</div>
+    </section>
+
+    <section class="home-sec">
+      <div class="sec-head"><div><h2>🔮 Pronósticos de fútbol</h2><span class="sub">Próximos partidos de las grandes ligas · algoritmo KJ Picks</span></div><a class="sec-link" href="#/esp.1/partidos">Todos los partidos →</a></div>
+      <div class="md-grid" id="homeSoccerPicks">${sk(150, 4)}</div>
     </section>
 
     <div class="home-grid">
@@ -61,10 +66,11 @@ function renderHome() {
       <div class="sec-head"><div><h2>Qué puedes hacer en KJ Picks</h2></div></div>
       <div class="feature-grid">
         ${[
-          ['🔮', 'Predicciones', 'Puntos, rebotes y asistencias previstos para el próximo partido de cada estrella NBA, y tiros a puerta de los goleadores.', '#/nba/predicciones'],
+          ['🔮', 'Predicciones', 'Puntos, rebotes y asistencias de cada estrella NBA; tiros a puerta, tiros, goles y asistencias de los goleadores.', '#/nba/predicciones'],
+          ['📅', 'Partidos', 'Probabilidad de victoria, marcador más probable, hándicap y total de cada partido de la NBA y del fútbol.', '#/nba/partidos'],
           ['🏆', 'Líderes', 'Anotadores, asistentes, reboteadores, tapones, robos y pérdidas, siempre actualizados.', '#/nba/lideres'],
           ['📈', 'Fichas de jugador', 'Medias, porcentajes y gráfico partido a partido de cada jugador, con filtros por temporada.', '#/nba/equipos'],
-          ['📅', 'Forma y calendario', 'Los últimos 5 resultados de cada equipo y cuándo y contra quién juega su próximo partido.', '#/esp.1/equipos'],
+          ['🗓️', 'Forma y calendario', 'Los últimos 5 resultados de cada equipo y cuándo y contra quién juega su próximo partido.', '#/esp.1/equipos'],
         ].map(([icon, t, d, href]) => `<a class="feature has-spot" href="${href}">${SPOT}<span class="f-icon">${icon}</span><b>${t}</b><p>${d}</p><span class="f-more">Abrir →</span></a>`).join('')}
       </div>
     </section>`;
@@ -80,6 +86,7 @@ function renderHome() {
   safe(() => homeFeatureAndLeaders(alive), 'nbaLeaders');
   safe(() => homeTodayGames(alive), 'todayGames', 'No se pudieron cargar los partidos.');
   safe(() => homeTopScorers(alive), 'topScorers');
+  safe(() => homeSoccerPicks(alive), 'homeSoccerPicks', 'No se pudieron cargar los pronósticos.');
   Object.keys(LEAGUES).forEach((k) => homeCompetition(k, alive).catch(() => {
     const el = document.querySelector(`[data-comp="${k}"]`);
     if (el) el.innerHTML = '<span class="sub">Clasificación no disponible</span>';
@@ -191,4 +198,45 @@ async function homeCompetition(key, alive) {
   el.innerHTML = top3.map((e, i) => `<div class="ct-row ${i === 0 ? 'leader' : ''}">
     <span class="ct-pos">${i + 1}</span><img src="${esc(teamLogo(e.team))}" alt="" ${imgFallback}>
     <span class="ct-name">${esc(e.team.shortDisplayName || e.team.displayName)}</span><b>${esc(val(e))}</b></div>`).join('');
+}
+
+/* ---------- Pronósticos de fútbol: próximos partidos de las 5 grandes ligas ----------
+ * Versión ligera del modelo de Poisson (solo datos de la clasificación) para no hacer
+ * decenas de peticiones en la portada. En la sección Partidos de cada liga se usa además la forma reciente. */
+async function homeSoccerPicks(alive) {
+  const leagues = Object.entries(LEAGUES).filter(([, l]) => l.sport === 'soccer' && l.zones !== 'ucl');
+  const today = new Date();
+  const days = [0, 1, 2, 3].map((i) => { const d = new Date(today); d.setDate(d.getDate() + i); return ymd(d); });
+  const per = await Promise.all(leagues.map(async ([k, l]) => {
+    const [ctx, ...boards] = await Promise.all([soccerContext(l), ...days.map((d) => api(`site/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${d}`).catch(() => ({ events: [] })))]);
+    const ev = boards.flatMap((b) => b.events || []).filter((e) => e.competitions?.[0]?.status?.type?.state === 'pre');
+    return ev.map((e) => {
+      const c = e.competitions[0];
+      const H = c.competitors.find((x) => x.homeAway === 'home'), A = c.competitors.find((x) => x.homeAway === 'away');
+      const dh = ctx.defense[H.id], da = ctx.defense[A.id], mu = ctx.leagueGA;
+      if (!dh?.gf || !da?.gf || !mu || dh.gp < 3 || da.gp < 3) return null;
+      const lh = clamp(mu * (dh.gf / mu) * (da.ga / mu) * 1.1, 0.15, 4.5), la = clamp(mu * (da.gf / mu) * (dh.ga / mu) * 0.9, 0.15, 4.5);
+      return { k, l, e, H, A, date: new Date(e.date), lh, la, m: matchModel(lh, la) };
+    }).filter(Boolean);
+  }));
+  if (!alive()) return;
+  const box = document.getElementById('homeSoccerPicks');
+  if (!box) return;
+  // Los 2 primeros partidos de cada liga, ordenados por fecha
+  const list = per.flatMap((arr) => arr.sort((a, b) => a.date - b.date).slice(0, 2)).sort((a, b) => a.date - b.date).slice(0, 8);
+  if (!list.length) { box.innerHTML = '<div class="empty">No hay partidos de liga en los próximos días.</div>'; return; }
+  const pct = (x) => fmt(x * 100, 0) + '%';
+  const nm = (c) => c.team?.shortDisplayName || c.team?.displayName || '?';
+  box.innerHTML = list.map((x) => `<a class="card md-card has-spot home-pick" href="#/${x.k}/partidos">${SPOT}
+    <div class="hp-top"><img src="${esc(x.l.logo)}" alt="" ${imgFallback}><span>${esc(x.l.name)}</span><em>${esc(whenText(x.date))}</em></div>
+    <div class="md-row">
+      <span class="md-team"><img src="${esc(teamLogo(x.H.team || {}))}" alt="" ${imgFallback}><b>${esc(nm(x.H))}</b></span>
+      <span class="md-mid"><span class="md-time">${x.m.best.i}–${x.m.best.j}</span><small>más probable</small></span>
+      <span class="md-team"><img src="${esc(teamLogo(x.A.team || {}))}" alt="" ${imgFallback}><b>${esc(nm(x.A))}</b></span></div>
+    <div class="mp-bar sm">
+      <i class="w" style="width:${x.m.w * 100}%">${x.m.w > 0.12 ? pct(x.m.w) : ''}</i>
+      <i class="d" style="width:${x.m.d * 100}%">${x.m.d > 0.12 ? pct(x.m.d) : ''}</i>
+      <i class="l" style="width:${x.m.l * 100}%">${x.m.l > 0.12 ? pct(x.m.l) : ''}</i></div>
+    <div class="md-chips"><span>+2,5: <b>${pct(x.m.over)}</b></span><span>Ambos marcan: <b>${pct(x.m.btts)}</b></span></div>
+  </a>`).join('');
 }

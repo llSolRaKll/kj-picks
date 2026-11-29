@@ -25,6 +25,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 
 ### Portada
 - Panel con el **máximo anotador de la NBA** destacado y los **partidos NBA de hoy**, con marcador en vivo.
+- **Pronósticos de fútbol:** los próximos partidos de las 5 grandes ligas con su 1X2, resultado más probable, +2,5 y ambos marcan.
 - Top 3 de líderes NBA, el **máximo goleador** de cada liga y el **líder y top 3** de cada competición.
 
 ### Clasificación

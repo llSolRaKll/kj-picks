@@ -97,7 +97,7 @@ function soccerContext(league) {
       for (const g of (standings.children?.length ? standings.children : [standings])) {
         for (const e of g.standings?.entries || []) {
           const gp = getStat(e, 'gamesPlayed').v;
-          defense[e.team.id] = { ga: gp ? getStat(e, 'pointsAgainst').v / gp : null, name: e.team.displayName, rank: getStat(e, 'rank').v };
+          defense[e.team.id] = { ga: gp ? getStat(e, 'pointsAgainst').v / gp : null, gf: gp ? getStat(e, 'pointsFor').v / gp : null, gp, name: e.team.displayName, rank: getStat(e, 'rank').v };
         }
       }
       return { defense, leagueGA: mean(Object.values(defense).map((d) => d.ga).filter((x) => x != null)) };
