@@ -18,6 +18,18 @@ function nbaRating(games) {
     l10: games.slice(-10).filter((g) => g.res === 'W').length + '-' + games.slice(-10).filter((g) => g.res !== 'W').length };
 }
 
+// Predicción de un partido a partir de los partidos jugados de cada equipo (antes de `date`)
+function nbaPredict(gh, ga, date, lg) {
+  const rh = nbaRating(gh), ra = nbaRating(ga);
+  const b2b = (r) => !!r.last && Math.round((date - r.last) / 86400000) <= 1;
+  const b2bH = b2b(rh), b2bA = b2b(ra);
+  // Regresión a la media (60%): con 20-30 partidos los extremos suelen exagerar la diferencia real
+  const shrink = (v) => lg + NBA_SHRINK * (v - lg);
+  const ph = shrink((rh.off * ra.def) / lg) + 1.2 - (b2bH ? 1.5 : 0);
+  const pa = shrink((ra.off * rh.def) / lg) - 1.2 - (b2bA ? 1.5 : 0);
+  return { rh, ra, b2bH, b2bA, ph, pa, pH: normCdf((ph - pa) / NBA_SIGMA) };
+}
+
 async function renderNbaMatchday(league) {
   loading();
   const page = location.hash;
@@ -41,15 +53,7 @@ async function renderNbaMatchday(league) {
     if (lg && st.state === 'pre') {
       const [gh, ga] = await Promise.all([teamMatches(league, H.id).catch(() => []), teamMatches(league, A.id).catch(() => [])]);
       if (gh.length >= 3 && ga.length >= 3) {
-        const rh = nbaRating(gh), ra = nbaRating(ga);
-        const b2b = (r) => r.last && Math.round((out.date - r.last) / 86400000) <= 1;
-        out.b2bH = b2b(rh); out.b2bA = b2b(ra);
-        // Regresión a la media (60%): con 20-30 partidos los extremos suelen exagerar la diferencia real
-        const shrink = (v) => lg + NBA_SHRINK * (v - lg);
-        out.ph = shrink((rh.off * ra.def) / lg) + 1.2 - (out.b2bH ? 1.5 : 0);
-        out.pa = shrink((ra.off * rh.def) / lg) - 1.2 - (out.b2bA ? 1.5 : 0);
-        out.pH = normCdf((out.ph - out.pa) / NBA_SIGMA);
-        out.rh = rh; out.ra = ra;
+        Object.assign(out, nbaPredict(gh, ga, out.date, lg));
       }
     }
     return out;
@@ -96,8 +100,10 @@ async function renderNbaMatchday(league) {
     </div>` : ''}
     ${[...byDay.values()].map((day) => `<section class="md-day"><div class="group-title">${esc(whenText(day[0].date).split(' · ')[0])} · ${day[0].date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · ${day.length} partido${day.length > 1 ? 's' : ''}</div>
       <div class="md-grid">${day.map(card).join('')}</div></section>`).join('')}
+    <div id="backtest"></div>
     <div class="card method"><h2>¿Cómo se calcula?</h2>
       <p>Para cada equipo se mezcla su media de la temporada (70%) con la de sus últimos 10 partidos (30%), en puntos anotados (<b>ataque</b>) y encajados (<b>defensa</b>). Los puntos esperados parten de: ataque propio × defensa del rival / media de la liga${lg ? ` (${fmt(lg, 1)})` : ''}; esa diferencia con la media se reduce al 60% (regresión a la media, porque con pocos partidos los extremos exageran), con +1,2 puntos para el local y −1,2 para el visitante. Si un equipo jugó el día anterior (back-to-back) se le restan 1,5 puntos. La probabilidad de victoria sale de una distribución normal de la diferencia con una desviación de ${fmt(NBA_SIGMA, 1)} puntos.</p>
       <p class="note">ⓘ No tiene en cuenta lesiones ni descansos de jugadores: es una estimación estadística, no una garantía.</p></div>`
-    : '<div class="card empty">No hay partidos en los próximos días.</div>');
+    : '<div class="card empty">No hay partidos en los próximos días.</div><div id="backtest"></div>');
+  renderBacktest(league).catch((e) => { console.error(e); const b = document.getElementById('backtest'); if (b) b.innerHTML = ''; });
 }

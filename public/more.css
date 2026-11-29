@@ -86,3 +86,13 @@
   .leader-top small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hero .team-logo { max-width: 40%; }
 }
+
+/* ¿Acierta el modelo? */
+.bt-card { margin-top: 18px; }
+.bt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin-top: 16px; }
+.bt-row { display: grid; grid-template-columns: 22px 22px auto 22px 1fr; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+.bt-row img { width: 22px; height: 22px; object-fit: contain; }
+.bt-row small { color: var(--text-2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; color: #fff; }
+.bt-row.ok .bt-ico { background: var(--accent); }
+.bt-row.ko .bt-ico { background: #e5484d; }

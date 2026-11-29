@@ -81,8 +81,10 @@ async function renderMatchday(league) {
     </div>` : ''}
     ${[...byDay.values()].map((day) => `<section class="md-day"><div class="group-title">${esc(whenText(day[0].date).split(' · ')[0])} · ${day[0].date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} · ${day.length} partido${day.length > 1 ? 's' : ''}</div>
       <div class="md-grid">${day.map(card).join('')}</div></section>`).join('')}
+    <div id="backtest"></div>
     <div class="card method"><h2>¿Cómo se calcula?</h2>
       <p>Para cada equipo se estima su <b>ataque</b> (goles a favor) y su <b>defensa</b> (goles en contra) respecto a la media de la liga${mu ? ` (${fmt(mu, 2)} goles por equipo y partido)` : ''}, mezclando un 70% la temporada y un 30% los últimos 5 partidos. Los goles esperados de cada equipo son: media de la liga × su ataque × la defensa del rival, con un +10% al local y −10% al visitante. Con esos goles esperados, un modelo de Poisson calcula la probabilidad de cada marcador, y de ahí el 1X2, el resultado más probable, más de 2,5 goles y ambos marcan.</p>
       <p class="note">ⓘ Solo cuenta partidos de esta competición. No tiene en cuenta lesiones, rotaciones ni alineaciones: es una estimación estadística, no una garantía.</p></div>`
-    : '<div class="card empty">No hay partidos en los próximos días.</div>');
+    : '<div class="card empty">No hay partidos en los próximos días.</div><div id="backtest"></div>');
+  renderBacktest(league).catch((e) => { console.error(e); const b = document.getElementById('backtest'); if (b) b.innerHTML = ''; });
 }
