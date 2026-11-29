@@ -89,10 +89,22 @@
 
 /* ¿Acierta el modelo? */
 .bt-card { margin-top: 18px; }
-.bt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin-top: 16px; }
+.bt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; margin-top: 16px; }
 .bt-row { display: grid; grid-template-columns: 22px 22px auto 22px 1fr; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
 .bt-row img { width: 22px; height: 22px; object-fit: contain; }
 .bt-row small { color: var(--text-2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bt-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-weight: 800; color: #fff; }
 .bt-row.ok .bt-ico { background: var(--accent); }
 .bt-row.ko .bt-ico { background: #e5484d; }
+.cal { margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.cal-title { font-weight: 700; font-size: 13.5px; margin-bottom: 10px; }
+.cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.cal-item > span { font-size: 12px; color: var(--text-2); display: block; margin-bottom: 4px; }
+.cal-bar { display: flex; align-items: center; gap: 6px; height: 16px; margin-top: 3px; }
+.cal-bar i { display: block; height: 10px; border-radius: 4px; min-width: 2px; }
+.cal-bar b { font-size: 12px; }
+.cal .pv { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.cal .rv { background: var(--accent); }
+.cal-legend { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
+.cal-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.cal-bar i { max-width: calc(100% - 46px); flex: none; }

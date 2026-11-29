@@ -50,7 +50,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
   - Todos los partidos de los próximos 10 días de cada liga, agrupados por día, con resultados en vivo.
   - Predicción de cada partido: goles esperados, probabilidad 1X2, resultado más probable, más de 2,5 goles y ambos marcan.
 - En ambos, rankings de los **favoritos más claros** y de los partidos con más puntos o goles esperados.
-- **🎯 ¿Acierta el modelo?:** se rehace la predicción de los partidos ya jugados de los últimos días (solo con los datos previos a cada uno) y se muestra el % de aciertos, el acierto en favoritos claros, en +2,5 y ambos marcan (fútbol), el error en el total (NBA) y la puntuación Brier.
+- **🎯 ¿Acierta el modelo?:** se rehace la predicción de los partidos ya jugados de los últimos días (solo con los datos previos a cada uno) y se muestra el % de aciertos, el acierto en favoritos claros, en +2,5 y ambos marcan (fútbol), el error en el total (NBA), la puntuación Brier y la **calibración** (probabilidad prevista frente a lo que pasó de verdad).
 
 ### 🔮 Predicciones
 - **NBA:** puntos, rebotes y asistencias previstos para el próximo partido de los jugadores más destacados, con rango probable, confianza y probabilidad de superar su media.
