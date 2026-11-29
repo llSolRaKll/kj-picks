@@ -72,6 +72,9 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 El código está en [`public/predict.js`](public/predict.js) (NBA) y [`public/predict-futbol.js`](public/predict-futbol.js) (fútbol).
 </details>
 
+### 🔎 Buscador
+- Busca cualquier jugador o equipo de la NBA y de las ligas de fútbol desde la barra lateral (atajo: tecla `/`), con navegación por teclado.
+
 ### Diseño
 - Paleta verde de la marca, **modo oscuro y modo claro**, y adaptación a móvil.
 - Animaciones de [React Bits](https://reactbits.dev): fondo de olas, cifras que suben, foco de luz en las tarjetas y textos con brillo y degradado.
@@ -115,6 +118,7 @@ kj-picks/
 │   ├── projection.js      # Proyección de final de temporada (Monte Carlo)
 │   ├── backtest.js        # ¿Acierta el modelo? Comprobación con partidos ya jugados
 │   ├── compare.js         # Comparador de equipos
+│   ├── search.js          # Buscador global de jugadores y equipos
 │   ├── styles.css · home.css · more.css
 │   ├── fx/                # Componentes de React Bits ya compilados
 │   └── img/               # Logo, favicon y fondos
