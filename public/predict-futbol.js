@@ -125,7 +125,7 @@ async function playerSoccerPrediction(league, a) {
       <div class="sub">${r.home ? 'vs' : '@'} <b>${esc(r.opp.name || '')}</b>${r.opp.rank ? ` (${r.opp.rank}º)` : ''} · ${esc(when)}</div></div>
       <a class="more-btn" href="#/${league.slug}/predicciones">Ver todas las predicciones</a></div>
     <div class="kpis">${tiles}</div>
-    <p class="note">ⓘ Algoritmo KJ Picks: media ponderada de la temporada y la forma reciente, ajustada por la defensa del rival, casa/fuera, descanso e historial contra el rival. Probabilidades con un modelo de Poisson.</p></div>`;
+    <p class="note">ⓘ Algoritmo KJ Picks: media ponderada de la temporada y la forma reciente, ajustada por la defensa del rival, casa/fuera, descanso e historial contra el rival. Probabilidades con un modelo de Poisson.${league.zones === 'ucl' ? ' En la Champions, la forma es la de su liga nacional (ESPN no da sus partidos de Champions uno a uno).' : ''}</p></div>`;
 }
 
 async function predictScorer(league, p, defense, leagueGA) {
@@ -206,7 +206,7 @@ async function renderSoccerPredictions(league) {
       : a.nextDate - b.nextDate));
 
     app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: `Predicción de ${S.unit}`, logo: league.logo,
-      sub: `${league.name} · ${all.length} máximos goleadores y asistentes · estimación para su próximo partido de liga`,
+      sub: `${league.name} · ${all.length} máximos goleadores y asistentes · estimación para su próximo partido ${league.zones === 'ucl' ? 'de Champions' : 'de liga'}`,
       controls: field('Estadística', `<div class="seg stat-seg" id="pstat">${Object.keys(SOC_PRED_STATS).map((k) => `<button type="button" data-k="${k}" class="${k === K ? 'on' : ''}">${SOC_PRED_STATS[k].icon} ${SOC_PRED_STATS[k].name}</button>`).join('')}</div>`) +
         field('Ordenar por', `<select id="psort">
         <option value="pred" ${state.sort === 'pred' ? 'selected' : ''}>${S.name} ${S.prev}</option>
@@ -276,6 +276,7 @@ async function renderSoccerPredictions(league) {
           <li><b>Historial contra el rival:</b> si ya se han enfrentado esta temporada, ese dato pesa un 15%.</li>
           <li><b>Probabilidades:</b> la previsión se usa como media de una distribución de Poisson para calcular la probabilidad de cada línea (por ejemplo, marcar gol o hacer 2+ tiros a puerta).</li>
         </ol>
+        ${league.zones === 'ucl' ? `<p class="note">ⓘ <b>Champions League:</b> ESPN solo ofrece el registro partido a partido de la liga nacional de cada jugador, así que la base es su forma en su liga; el rival, la defensa y la fecha son los de su próximo partido de Champions.</p>` : ''}
         <p class="note">ⓘ Solo usa partidos de liga. ESPN no da minutos jugados en fútbol, así que también cuentan los partidos en que salió desde el banquillo. No tiene en cuenta lesiones, rotaciones ni alineaciones: es una estimación estadística, no una garantía.${skipped.length ? ` Sin predicción (sin próximo partido o pocos datos): ${skipped.map(esc).join(', ')}.` : ''}</p>
       </div>`;
     document.querySelectorAll('#pstat button').forEach((b) => { b.onclick = () => {

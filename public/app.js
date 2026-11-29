@@ -17,7 +17,7 @@ const VIEWS = [
   { id: 'equipos', name: 'Equipos' },
   { id: 'partidos', name: '📅 Partidos' },
   { id: 'comparar', name: '⚔️ Comparar' },
-  { id: 'predicciones', name: '🔮 Predicciones', noUcl: true },
+  { id: 'predicciones', name: '🔮 Predicciones' },
 ];
 const viewsFor = (league) => VIEWS.filter((v) => !(v.noUcl && league.zones === 'ucl') && !(v.soccerOnly && league.sport !== 'soccer'));
 
@@ -162,7 +162,7 @@ async function router() {
     else if (view === 'jugador') await renderPlayer(league, id);
     else if (view === 'comparar') await renderCompare(league, id);
     else if (view === 'partidos') await (league.sport === 'basketball' ? renderNbaMatchday(league) : renderMatchday(league));
-    else if (view === 'predicciones' && league.zones !== 'ucl') await (league.sport === 'basketball' ? renderPredictions(league) : renderSoccerPredictions(league));
+    else if (view === 'predicciones') await (league.sport === 'basketball' ? renderPredictions(league) : renderSoccerPredictions(league));
     else await renderStandings(league);
   } catch (e) { console.error(e); fail(e); }
 }
@@ -553,7 +553,7 @@ async function renderPlayer(league, playerId) {
 
   // Predicción del próximo partido (NBA y fútbol) (se calcula una vez y se pinta en cada redibujado)
   const predFn = isNba ? (typeof playerNbaPrediction === 'function' ? playerNbaPrediction : null)
-    : league.zones !== 'ucl' && typeof playerSoccerPrediction === 'function' ? playerSoccerPrediction : null;
+    : typeof playerSoccerPrediction === 'function' ? playerSoccerPrediction : null;
   const predBox = !!(predFn && a.team?.id);
   let predHtml = predBox ? '<div class="card sk" style="height:150px"></div>' : '';
   if (predBox) {
