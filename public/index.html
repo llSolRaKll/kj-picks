@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KJ Picks · NBA Data & Predictions</title>
+  <meta name="description" content="KJ Picks: estadísticas, líderes y predicciones de la NBA y del fútbol europeo.">
+  <meta name="theme-color" content="#0f3d24">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/kj-emblem.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="more.css">
+  <link rel="stylesheet" href="fx/statzone-fx.css">
+  <script>document.documentElement.dataset.theme = localStorage.getItem('sz-theme') || 'dark';</script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#/">
+        <span class="brand-mark"><img src="img/kj-emblem.png" alt="KJ Picks"></span>
+        <span class="brand-name"><span class="brand-text" data-fx="gradient" data-text="KJ Picks">KJ <b>Picks</b></span><span class="brand-tag">NBA Data &amp; Predictions</span></span>
+      </a>
+      <nav id="sideNav" class="side-nav"></nav>
+      <div class="side-foot">
+        <button id="themeBtn" class="theme-btn" type="button" aria-label="Cambiar tema"></button>
+        <p>Datos: ESPN · se actualizan cada ~5 min</p>
+      </div>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="Menú">☰</button>
+        <div class="crumbs" id="crumbs"></div>
+        <nav class="tabs" id="viewNav"></nav>
+      </header>
+      <main id="app"></main>
+    </div>
+  </div>
+  <div id="tooltip" class="tooltip" role="tooltip"></div>
+  <!-- Componentes React Bits (GradientWaves, CountUp, BlurText, GradientText, ShinyText, SpotlightCard), compilados desde fx/ -->
+  <script src="fx/statzone-fx.js" defer></script>
+  <script src="predict.js"></script>
+  <script src="predict-futbol.js"></script>
+  <script src="leaders-nba.js"></script>
+  <script src="home.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

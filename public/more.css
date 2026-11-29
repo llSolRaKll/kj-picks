@@ -1,0 +1,10 @@
+/* Botón "Ver más / Ver menos" del ranking de predicciones */
+.more-wrap { display: flex; justify-content: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.more-toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 22px; border-radius: 999px; cursor: pointer;
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--text); font-weight: 700; font-size: 13.5px; transition: background .15s, border-color .15s, transform .15s;
+}
+.more-toggle span { color: var(--text-2); font-weight: 500; }
+.more-toggle:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); border-color: var(--accent); transform: translateY(-1px); }
+.more-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -1,0 +1,128 @@
+<div align="center">
+
+<img src="public/img/kj-picks-logo-full.png" alt="KJ Picks · NBA Data & Predictions" width="280">
+
+# KJ Picks
+
+**Estadísticas, líderes y predicciones de la NBA y del fútbol europeo, en tiempo real.**
+
+![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
+![React Bits](https://img.shields.io/badge/UI-React%20Bits-36c46f)
+![Sin dependencias](https://img.shields.io/badge/servidor-sin%20dependencias-0f3d24)
+
+</div>
+
+---
+
+## ✨ Qué es
+
+KJ Picks es una web que reúne las estadísticas de la **NBA** y de las principales competiciones de fútbol (**LaLiga, Premier League, Serie A, Bundesliga, Ligue 1 y Champions League**). Muestra clasificaciones, líderes, la ficha partido a partido de cada jugador y un **algoritmo de predicción** para el próximo partido. Todo se representa con gráficos de barras.
+
+Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la API pública de ESPN y los guarda 5 minutos en caché.
+
+## 🚀 Funcionalidades
+
+### Portada
+- Panel con el **máximo anotador de la NBA** destacado y los **partidos NBA de hoy**, con marcador en vivo.
+- Top 3 de líderes NBA, el **máximo goleador** de cada liga y el **líder y top 3** de cada competición.
+
+### Clasificación
+- Tabla de cada liga con zonas (playoffs y play-in, Champions, Europa League, descenso).
+- **Forma de los últimos 5 partidos** de cada equipo.
+- Gráfico de barras con la métrica que elijas: puntos, % de victorias, goles a favor o en contra…
+
+### Líderes
+- **NBA por secciones:** máximos anotadores, asistentes, reboteadores, tapones, robos y pérdidas de balón, más un ranking libre para porcentajes de tiro, triples o minutos.
+- **Fútbol:** goleadores, asistentes y sus medias por partido.
+
+### Equipos y jugadores
+- Cada equipo muestra sus **últimos 5 resultados** y su **próximo rival** con fecha y hora.
+- Plantilla agrupada por posición, con buscador.
+- **Ficha de jugador:** medias por partido, porcentajes de tiro, totales, gráfico **partido a partido** con la línea de la media, y la tabla de todos sus partidos. Se puede filtrar por temporada, fase y últimos 5, 10 o 20 partidos.
+
+### 🔮 Predicciones
+- **NBA:** puntos, rebotes y asistencias previstos para el próximo partido de los jugadores más destacados, con rango probable, confianza y probabilidad de superar su media.
+- **Fútbol:** tiros a puerta previstos de los máximos goleadores, con la probabilidad de hacer 1, 2 o 3 o más (modelo de Poisson) y su detalle en los últimos 5 partidos.
+
+<details>
+<summary><b>¿Cómo funciona el algoritmo?</b></summary>
+
+1. **Base:** 40% media de la temporada + 35% últimos 10 partidos + 25% últimos 5.
+2. **Rival:** compara lo que encaja el rival con la media de la liga.
+3. **Casa o fuera:** usa la diferencia real del jugador en casa y fuera, reducida a la mitad.
+4. **Minutos o volumen de tiro:** ajusta la predicción si últimamente juega o tira más o menos de lo habitual.
+5. **Descanso:** penaliza los back-to-back y premia los descansos largos.
+6. **Historial contra el rival:** si ya se han enfrentado esta temporada, pesa un 15%.
+
+El código está en [`public/predict.js`](public/predict.js) (NBA) y [`public/predict-futbol.js`](public/predict-futbol.js) (fútbol).
+</details>
+
+### Diseño
+- Paleta verde de la marca, **modo oscuro y modo claro**, y adaptación a móvil.
+- Animaciones de [React Bits](https://reactbits.dev): fondo de olas, cifras que suben, foco de luz en las tarjetas y textos con brillo y degradado.
+- En las secciones de la NBA, una foto de la pista de fondo, desenfocada.
+
+## 🛠️ Instalación y uso
+
+**Requisito:** [Node.js](https://nodejs.org) 18 o superior. **No hace falta instalar dependencias** para usar la web.
+
+```bash
+git clone https://github.com/llSolRaKll/kj-picks.git
+cd kj-picks
+node server.js
+```
+
+Abre **http://localhost:3000** en el navegador.
+
+Para usar otro puerto:
+
+```bash
+PORT=8080 node server.js      # macOS / Linux
+$env:PORT=8080; node server.js   # Windows PowerShell
+```
+
+## 📁 Estructura
+
+```
+kj-picks/
+├── server.js              # Servidor: sirve la web y hace de proxy (con caché) a la API de ESPN
+├── public/                # La web
+│   ├── index.html
+│   ├── app.js             # Navegación, clasificaciones, equipos, fichas de jugador
+│   ├── home.js            # Portada
+│   ├── leaders-nba.js     # Líderes NBA por secciones
+│   ├── predict.js         # Predicciones NBA (puntos, rebotes, asistencias)
+│   ├── predict-futbol.js  # Predicciones de fútbol (tiros a puerta)
+│   ├── styles.css · home.css · more.css
+│   ├── fx/                # Componentes de React Bits ya compilados
+│   └── img/               # Logo, favicon y fondos
+└── fx/                    # Proyecto React + Tailwind para compilar los componentes de React Bits
+```
+
+## 🎨 Componentes de React Bits
+
+| Componente | Dónde se ve |
+|---|---|
+| **GradientWaves** | Fondo animado de la portada |
+| **CountUp** | Cifras que suben animadas, con coma decimal española |
+| **BlurText** | Título de la portada |
+| **GradientText** | Nombre «KJ Picks» con degradado verde |
+| **ShinyText** | Brillo en los subtítulos |
+| **SpotlightCard** | Foco de luz que sigue al ratón en las tarjetas |
+
+Ya están compilados en `public/fx/`. Solo tienes que recompilar si cambias o añades alguno:
+
+```bash
+cd fx
+npm install
+npx shadcn@latest add @react-bits/NombreDelComponente-TS-TW   # para añadir otro
+npm run build
+```
+
+Cada efecto se registra en [`fx/src/mount.tsx`](fx/src/mount.tsx) y se activa con un atributo `data-fx` en el HTML.
+
+## ⚠️ Aviso
+
+- Los datos proceden de la API pública (no oficial) de **ESPN**. Este proyecto no está afiliado a ESPN, la NBA ni a ninguna liga o club. Los logos y nombres pertenecen a sus respectivos propietarios.
+- Las predicciones son **estimaciones estadísticas** con fines informativos. No tienen en cuenta lesiones ni alineaciones de última hora, y **no son consejos de apuestas**.
