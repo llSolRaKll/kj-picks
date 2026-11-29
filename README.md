@@ -34,7 +34,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 
 ### Líderes
 - **NBA por secciones:** máximos anotadores, asistentes, reboteadores, tapones, robos y pérdidas de balón, más un ranking libre para porcentajes de tiro, triples o minutos.
-- **Fútbol:** goleadores, asistentes y sus medias por partido.
+- **Fútbol por secciones:** goleadores, asistentes, goles + asistencias y sus medias por partido, más un ranking de equipos (ataque, defensa, diferencia de goles, puntos por partido, % de victorias y de empates).
 
 ### Equipos y jugadores
 - Cada equipo muestra sus **últimos 5 resultados** y su **próximo rival** con fecha y hora.
@@ -92,6 +92,7 @@ kj-picks/
 │   ├── app.js             # Navegación, clasificaciones, equipos, fichas de jugador
 │   ├── home.js            # Portada
 │   ├── leaders-nba.js     # Líderes NBA por secciones
+│   ├── leaders-futbol.js  # Líderes de fútbol por secciones y ranking de equipos
 │   ├── predict.js         # Predicciones NBA (puntos, rebotes, asistencias)
 │   ├── predict-futbol.js  # Predicciones de fútbol (tiros a puerta)
 │   ├── styles.css · home.css · more.css

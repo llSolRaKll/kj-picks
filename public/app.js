@@ -372,6 +372,7 @@ const NBA_LEADER_STATS = [
 
 async function renderLeaders(league) {
   if (league.sport === 'basketball') return renderNbaLeaders(league);
+  if (typeof renderSoccerLeaders === 'function') return renderSoccerLeaders(league);
   loading();
   const d = await api(`site/site/v2/sports/soccer/${league.slug}/statistics`);
   const parse = (l) => {
