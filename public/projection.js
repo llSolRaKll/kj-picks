@@ -68,7 +68,7 @@ function projectionCard(league, entries, proj, title) {
         <td>${p.left}</td><td class="pts-cell">${fmt(p.exp, 0)}</td>${p.probs.map((x, z) => cell(x, proj.zones[z][2])).join('')}</tr>`; }).join('')}
     </tbody></table></div>
     <p class="note">ⓘ ${league.sport === 'basketball'
-      ? 'Cada partido restante se simula con el % de victorias del equipo acercado un 30% al 50% (regresión a la media). No tiene en cuenta el calendario concreto ni lesiones.'
+      ? proj.fixtures ? 'Cada partido que queda en el calendario se simula con la probabilidad de victoria del modelo de Partidos (ataque contra defensa del rival concreto, regresados a la media, con ventaja de campo) y un margen de incertidumbre sobre el nivel de cada equipo. Así cuenta la dificultad del calendario. No aplica los desempates oficiales.' : 'Cada partido restante se simula con el % de victorias del equipo acercado un 30% al 50% (regresión a la media). No tiene en cuenta el calendario concreto ni lesiones.'
       : proj.fixtures ? 'Cada partido que queda en el calendario se simula con un modelo de Poisson: ataque de cada equipo contra la defensa del rival concreto, acercados a la media de la liga, con ventaja de campo y un margen de incertidumbre sobre su nivel real. Así cuenta la dificultad del calendario de cada uno. No aplica los desempates oficiales.'
       : 'Cada partido restante se simula con un modelo de Poisson a partir de los goles a favor y en contra del equipo, acercados a la media de la liga, con un margen de incertidumbre sobre su nivel real. No tiene en cuenta el calendario concreto ni los desempates oficiales.'}</p></div>`;
 }
@@ -79,6 +79,7 @@ function projectionCard(league, entries, proj, title) {
  * Así se tiene en cuenta la dificultad del calendario de cada uno. */
 async function projectWithFixtures(league, entries) {
   const cfg = PROJ_ZONES[league.zones];
+  if (cfg && league.sport === 'basketball') return projectNbaWithSchedule(league, entries, cfg);
   if (!cfg || league.sport !== 'soccer' || league.zones === 'ucl') return null;
   const n = entries.length;
   const st = new Map(entries.map((e) => {
@@ -129,4 +130,48 @@ async function projectWithFixtures(league, entries) {
   const byId = {};
   ids.forEach((id, i) => { byId[id] = { exp: exp[i], left: left[i], probs: counts[i].map((c) => c / SIMS) }; });
   return { byId, zones: cfg.zones, unit: 'puntos', fixtures: true };
+}
+
+/* ---------- NBA: proyección con el calendario real (partidos contra rivales de las dos conferencias) ----------
+ * Probabilidad de victoria de cada partido = Normal(diferencia esperada, σ 13), igual que en Partidos:
+ * puntos esperados = ataque propio × defensa rival / media, regresados un 40% a la media, ±1,2 por campo. */
+async function projectNbaWithSchedule(league, entries, cfg) {
+  const { defense, leaguePA: lg } = await nbaContext();
+  if (!lg) return null;
+  const ids = Object.keys(defense);
+  const scheds = await pool(ids, 6, (id) => getSchedule(league, id).catch(() => null));
+  const seen = new Set(), games = [];
+  const shrink = (v) => lg + 0.6 * (v - lg);
+  for (const sc of scheds) for (const ev of sc?.events || []) {
+    const c = ev.competitions?.[0];
+    if (!c || c.status?.type?.completed || c.status?.type?.state === 'in' || seen.has(ev.id)) continue;
+    const H = c.competitors.find((x) => x.homeAway === 'home'), A = c.competitors.find((x) => x.homeAway === 'away');
+    const dh = defense[H?.id], da = defense[A?.id];
+    if (!dh?.pf || !da?.pf) continue;
+    seen.add(ev.id);
+    const ph = shrink((dh.pf * da.pa) / lg) + 1.2, pa = shrink((da.pf * dh.pa) / lg) - 1.2;
+    games.push({ h: String(H.id), a: String(A.id), p: normCdf((ph - pa) / 13) });
+  }
+  if (!games.length) return null;
+  const all = ids.map(String), pos = new Map(all.map((id, i) => [id, i]));
+  const exp = all.map((id) => defense[id].w), left = all.map(() => 0);
+  for (const g of games) { exp[pos.get(g.h)] += g.p; exp[pos.get(g.a)] += 1 - g.p; left[pos.get(g.h)]++; left[pos.get(g.a)]++; }
+  const group = entries.map((e) => String(e.team.id)).filter((id) => pos.has(id));
+  const n = group.length;
+  const counts = group.map(() => cfg.zones.map(() => 0));
+  const wins = new Array(all.length);
+  const gIdx = group.map((_, i) => i);
+  for (let s = 0; s < SIMS; s++) {
+    const shift = all.map(() => gauss() * 0.05);
+    for (let i = 0; i < all.length; i++) wins[i] = defense[all[i]].w + Math.random() * 0.01;
+    for (const g of games) {
+      const hi = pos.get(g.h), ai = pos.get(g.a);
+      if (Math.random() < clamp(g.p + shift[hi] - shift[ai], 0.02, 0.98)) wins[hi]++; else wins[ai]++;
+    }
+    gIdx.sort((a, b) => wins[pos.get(group[b])] - wins[pos.get(group[a])]);
+    gIdx.forEach((gi, k) => cfg.zones.forEach(([, f], z) => { if (f(k + 1, n)) counts[gi][z]++; }));
+  }
+  const byId = {};
+  group.forEach((id, i) => { const j = pos.get(id); byId[id] = { exp: exp[j], left: left[j], probs: counts[i].map((c) => c / SIMS) }; });
+  return { byId, zones: cfg.zones, unit: 'victorias', fixtures: true };
 }

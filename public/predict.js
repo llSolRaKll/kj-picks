@@ -156,7 +156,8 @@ function nbaContext() {
   nbaCtxPromise ||= api('site/v2/sports/basketball/nba/standings').then((standings) => {
     const defense = {};
     for (const g of standings.children || []) for (const e of g.standings.entries) {
-      defense[e.team.id] = { pa: getStat(e, 'avgPointsAgainst').v, name: e.team.displayName, record: getStat(e, 'overall').d };
+      defense[e.team.id] = { pa: getStat(e, 'avgPointsAgainst').v, pf: getStat(e, 'avgPointsFor').v, w: getStat(e, 'wins').v || 0,
+        l: getStat(e, 'losses').v || 0, name: e.team.displayName, record: getStat(e, 'overall').d };
     }
     return { defense, leaguePA: mean(Object.values(defense).map((d) => d.pa).filter(Boolean)) };
   }).catch((e) => { nbaCtxPromise = null; throw e; });
