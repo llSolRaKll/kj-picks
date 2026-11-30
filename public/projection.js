@@ -80,7 +80,8 @@ function projectionCard(league, entries, proj, title) {
 async function projectWithFixtures(league, entries) {
   const cfg = PROJ_ZONES[league.zones];
   if (cfg && league.sport === 'basketball') return projectNbaWithSchedule(league, entries, cfg);
-  if (!cfg || league.sport !== 'soccer' || league.zones === 'ucl') return null;
+  if (!cfg || league.sport !== 'soccer') return null;
+  const isUcl = league.zones === 'ucl';
   const n = entries.length;
   const st = new Map(entries.map((e) => {
     const gp = getStat(e, 'gamesPlayed').v || 0;
@@ -96,6 +97,8 @@ async function projectWithFixtures(league, entries) {
   for (const sc of scheds) for (const ev of sc?.events || []) {
     const c = ev.competitions?.[0];
     if (!c || c.status?.type?.completed || seen.has(ev.id)) continue;
+    // Champions: solo cuentan los partidos de la fase liga para la tabla
+    if (isUcl && !/league/i.test(ev.seasonType?.name || '')) continue;
     const H = c.competitors.find((x) => x.homeAway === 'home'), A = c.competitors.find((x) => x.homeAway === 'away');
     const th = st.get(String(H?.id)), ta = st.get(String(A?.id));
     if (!th || !ta) continue;
