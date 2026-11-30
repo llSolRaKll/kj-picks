@@ -61,7 +61,7 @@ function projectionCard(league, entries, proj, title) {
   const pc = (x) => (x < 0.005 ? '<span class="muted-s">–</span>' : x > 0.995 ? '>99%' : fmt(x * 100, 0) + '%');
   const cell = (x, bad) => `<td class="pj-cell"><span class="pj-bar ${bad ? 'bad' : ''}" style="--w:${x * 100}%"></span><b>${pc(x)}</b></td>`;
   return `<div class="card pj-card"><div class="card-head"><div><h2>🔮 Proyección de final de temporada${title ? ' · ' + esc(title) : ''}</h2>
-      <div class="sub">${fmt(SIMS, 0)} simulaciones del resto de la temporada · ${proj.unit} esperados al final</div></div></div>
+      <div class="sub">${fmt(SIMS, 0)} simulaciones del resto de la temporada${proj.fixtures ? ' con el calendario real de cada equipo' : ''} · ${proj.unit} esperados al final</div></div></div>
     <div class="table-wrap"><table><thead><tr><th>#</th><th class="l">Equipo</th><th>Quedan</th><th>${proj.unit === 'puntos' ? 'Pts' : 'V'} proy.</th>${proj.zones.map(([z]) => `<th>${esc(z)}</th>`).join('')}</tr></thead><tbody>
       ${rows.map((e, i) => { const p = proj.byId[e.team.id]; return `<tr class="click" onclick="location.hash='#/${league.slug}/equipo/${e.team.id}'"><td><span class="pos">${i + 1}</span></td>
         <td class="l"><span class="team-cell"><img src="${esc(teamLogo(e.team))}" alt="" ${imgFallback}>${esc(e.team.shortDisplayName || e.team.displayName)}</span></td>
@@ -69,5 +69,64 @@ function projectionCard(league, entries, proj, title) {
     </tbody></table></div>
     <p class="note">ⓘ ${league.sport === 'basketball'
       ? 'Cada partido restante se simula con el % de victorias del equipo acercado un 30% al 50% (regresión a la media). No tiene en cuenta el calendario concreto ni lesiones.'
+      : proj.fixtures ? 'Cada partido que queda en el calendario se simula con un modelo de Poisson: ataque de cada equipo contra la defensa del rival concreto, acercados a la media de la liga, con ventaja de campo y un margen de incertidumbre sobre su nivel real. Así cuenta la dificultad del calendario de cada uno. No aplica los desempates oficiales.'
       : 'Cada partido restante se simula con un modelo de Poisson a partir de los goles a favor y en contra del equipo, acercados a la media de la liga, con un margen de incertidumbre sobre su nivel real. No tiene en cuenta el calendario concreto ni los desempates oficiales.'}</p></div>`;
+}
+
+/* ---------- Fútbol: proyección con el CALENDARIO REAL que le queda a cada equipo ----------
+ * Cada partido pendiente se simula con los goles esperados de los dos equipos concretos
+ * (ataque propio × defensa rival, regresados a la media) y ±10% por jugar en casa o fuera.
+ * Así se tiene en cuenta la dificultad del calendario de cada uno. */
+async function projectWithFixtures(league, entries) {
+  const cfg = PROJ_ZONES[league.zones];
+  if (!cfg || league.sport !== 'soccer' || league.zones === 'ucl') return null;
+  const n = entries.length;
+  const st = new Map(entries.map((e) => {
+    const gp = getStat(e, 'gamesPlayed').v || 0;
+    return [String(e.team.id), { gp, gf: getStat(e, 'pointsFor').v || 0, ga: getStat(e, 'pointsAgainst').v || 0, now: getStat(e, 'points').v || 0 }];
+  }));
+  const tot = [...st.values()];
+  const mu = tot.reduce((s, t) => s + t.gf, 0) / Math.max(1, tot.reduce((s, t) => s + t.gp, 0));
+  if (!mu) return null;
+  const att = (t) => (t.gf + 3 * mu) / (t.gp + 3) / mu, def = (t) => (t.ga + 3 * mu) / (t.gp + 3) / mu;
+
+  const scheds = await pool(entries, 6, (e) => getFixtures(league, e.team.id).catch(() => null));
+  const seen = new Set(), games = [];
+  for (const sc of scheds) for (const ev of sc?.events || []) {
+    const c = ev.competitions?.[0];
+    if (!c || c.status?.type?.completed || seen.has(ev.id)) continue;
+    const H = c.competitors.find((x) => x.homeAway === 'home'), A = c.competitors.find((x) => x.homeAway === 'away');
+    const th = st.get(String(H?.id)), ta = st.get(String(A?.id));
+    if (!th || !ta) continue;
+    seen.add(ev.id);
+    const m = matchModel(clamp(mu * att(th) * def(ta) * 1.1, 0.15, 4.5), clamp(mu * att(ta) * def(th) * 0.9, 0.15, 4.5));
+    games.push({ h: String(H.id), a: String(A.id), w: m.w, d: m.d });
+  }
+  if (!games.length) return null;
+
+  const ids = entries.map((e) => String(e.team.id));
+  const pos = new Map(ids.map((id, i) => [id, i]));
+  const exp = ids.map((id) => st.get(id).now), left = ids.map(() => 0);
+  for (const g of games) {
+    const hi = pos.get(g.h), ai = pos.get(g.a);
+    exp[hi] += 3 * g.w + g.d; exp[ai] += 3 * (1 - g.w - g.d) + g.d; left[hi]++; left[ai]++;
+  }
+  const counts = ids.map(() => cfg.zones.map(() => 0));
+  const pts = new Array(n), idx = ids.map((_, i) => i);
+  for (let s = 0; s < SIMS; s++) {
+    for (let i = 0; i < n; i++) pts[i] = st.get(ids[i]).now + Math.random() * 0.01;
+    // Incertidumbre sobre el nivel de cada equipo en esta simulación
+    const shift = ids.map(() => gauss() * 0.06);
+    for (const g of games) {
+      const hi = pos.get(g.h), ai = pos.get(g.a);
+      const w = clamp(g.w + shift[hi] - shift[ai], 0.02, 0.96 - g.d);
+      const r = Math.random();
+      if (r < w) pts[hi] += 3; else if (r < w + g.d) { pts[hi] += 1; pts[ai] += 1; } else pts[ai] += 3;
+    }
+    idx.sort((a, b) => pts[b] - pts[a]);
+    idx.forEach((ti, k) => cfg.zones.forEach(([, f], z) => { if (f(k + 1, n)) counts[ti][z]++; }));
+  }
+  const byId = {};
+  ids.forEach((id, i) => { byId[id] = { exp: exp[i], left: left[i], probs: counts[i].map((c) => c / SIMS) }; });
+  return { byId, zones: cfg.zones, unit: 'puntos', fixtures: true };
 }

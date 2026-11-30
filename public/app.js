@@ -332,6 +332,7 @@ async function renderStandings(league) {
     : ((getStat(a, 'rank').v ?? 99) - (getStat(b, 'rank').v ?? 99) || getStat(b, 'points').v - getStat(a, 'points').v));
   const go = (e) => onClickId(() => (location.hash = `#/${league.slug}/equipo/${e.team.id}`));
   const projCache = new Map(); // la simulación se hace una sola vez por grupo
+  const fixtureProj = new Map();
 
   const draw = () => {
     clickHandlers = [];
@@ -362,10 +363,23 @@ async function renderStandings(league) {
         return `<div class="grid2 wide-left">
           <div class="card"><div class="card-head"><h2>${esc(g.name || league.name)}</h2>${legend}</div><div class="table-wrap">${table}</div></div>
           <div class="card"><div class="card-head"><div><h2>${esc(m[1])}</h2><div class="sub">${groups.length > 1 ? esc(g.name) + ' · ' : ''}ordenado de mayor a menor</div></div></div>${hbars(chartItems)}</div>
-        </div>${projCache.get(g) ? projectionCard(league, entries, projCache.get(g), groups.length > 1 ? g.name : '') : ''}`;
+        </div><div class="proj-slot" data-group="${groups.indexOf(g)}">${projCache.get(g) ? projectionCard(league, entries, projCache.get(g), groups.length > 1 ? g.name : '') : ''}</div>`;
       }).join('');
     document.getElementById('metric').onchange = (e) => { state.metric = e.target.value; draw(); };
     fillForms(league);
+    // Fútbol: al terminar, se sustituye la proyección rápida por la del calendario real (una sola vez por grupo)
+    if (typeof projectWithFixtures === 'function') groups.forEach((g, gi) => {
+      if (fixtureProj.has(g)) return;
+      fixtureProj.set(g, true);
+      const entries = sortEntries(g.standings?.entries || []);
+      const page = location.hash;
+      projectWithFixtures(league, entries).then((p) => {
+        if (!p) return;
+        projCache.set(g, p);
+        const slot = location.hash === page && document.querySelector(`.proj-slot[data-group="${gi}"]`);
+        if (slot) slot.innerHTML = projectionCard(league, entries, p, groups.length > 1 ? g.name : '');
+      }).catch((e) => console.error(e));
+    });
   };
   draw();
 }

@@ -31,7 +31,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 ### Clasificación
 - Tabla de cada liga con zonas (playoffs y play-in, Champions, Europa League, descenso).
 - **Forma de los últimos 5 partidos** de cada equipo.
-- **🔮 Proyección de final de temporada:** 4.000 simulaciones de Monte Carlo del resto de la temporada con los puntos (o victorias) esperados y la probabilidad de cada equipo de ser campeón, entrar en Champions o descender (en la NBA: 1º de conferencia, playoffs y play-in).
+- **🔮 Proyección de final de temporada:** 4.000 simulaciones de Monte Carlo del resto de la temporada (en las ligas de fútbol, con el **calendario real** que le queda a cada equipo) con los puntos (o victorias) esperados y la probabilidad de cada equipo de ser campeón, entrar en Champions o descender (en la NBA: 1º de conferencia, playoffs y play-in).
 - Gráfico de barras con la métrica que elijas: puntos, % de victorias, goles a favor o en contra…
 
 ### Líderes
