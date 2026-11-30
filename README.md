@@ -99,6 +99,16 @@ PORT=8080 node server.js      # macOS / Linux
 $env:PORT=8080; node server.js   # Windows PowerShell
 ```
 
+### ☁️ Publicarla en internet (Render, gratis)
+
+El repositorio incluye `render.yaml`, así que Render la configura solo:
+
+1. Entra en [render.com](https://render.com) con tu cuenta de GitHub.
+2. **New → Blueprint** y elige este repositorio (o **New → Web Service** con *Start command* `node server.js`).
+3. En unos minutos tendrás un enlace público `https://kj-picks-xxxx.onrender.com`.
+
+En el plan gratuito el servicio se duerme tras 15 minutos sin visitas: la primera carga después tarda unos 30–50 segundos.
+
 ## 📁 Estructura
 
 ```
