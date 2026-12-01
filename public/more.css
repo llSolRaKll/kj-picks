@@ -146,3 +146,33 @@
 .gs-item small { color: var(--text-2); font-size: 11.5px; }
 .gs-empty { padding: 10px; color: var(--text-2); font-size: 13px; }
 @media (max-width: 980px) { .gs-results { right: 0; } }
+
+/* ---- 🎯 Picks de alta probabilidad */
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.sp-card { position: relative; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s, transform .15s; }
+.sp-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sp-card header { display: flex; align-items: center; gap: 10px; }
+.sp-card header .face { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--surface-3); flex: none; }
+.sp-card header div { flex: 1; min-width: 0; }
+.sp-card header b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-card header small { color: var(--text-2); font-size: 12px; }
+.sp-prob { font-weight: 800; font-size: 18px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.sp-line { font-size: 15px; } .sp-line b { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.sp-meter { height: 6px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
+.sp-meter i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+.inj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.inj-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.inj-head { display: flex; align-items: center; gap: 10px; }
+.inj-head .face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--surface-3); flex: none; }
+.inj-head div { flex: 1; min-width: 0; } .inj-head b { display: block; } .inj-head small { color: var(--text-2); font-size: 12px; }
+.inj-st { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(229, 72, 77, .15); color: #e5484d; white-space: nowrap; }
+.inj-note { margin: 0; font-size: 12px; color: var(--muted); }
+.inj-row { display: grid; grid-template-columns: 1fr auto 52px; gap: 8px; align-items: center; font-size: 13px; padding: 6px 8px; border-radius: 8px; background: var(--surface); }
+.inj-row span:last-child { text-align: right; font-weight: 700; }
+.down-t { color: #e5484d; font-weight: 700; } .up-t { color: var(--accent); font-weight: 700; }
+.sp-track { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; }
+.sp-tr { display: grid; grid-template-columns: 22px auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+.sp-tr .bt-ico { grid-row: span 2; }
+.sp-tr small { grid-column: 2 / 4; color: var(--text-2); }
+.sp-tr.ok .bt-ico { background: var(--accent); } .sp-tr.ko .bt-ico { background: #e5484d; }
+.sp-tr.vd .bt-ico { background: var(--muted); } .sp-tr.pd .bt-ico { background: var(--surface-3); color: var(--text); }

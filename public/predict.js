@@ -144,7 +144,7 @@ async function predictPlayer(league, p, defense, leaguePA) {
   };
 
   return {
-    p, home, live, nextDate, gamesUsed: played.length,
+    p, home, live, nextDate, gamesUsed: played.length, played, restDays,
     opp: { name: op.team?.displayName, abbr: op.team?.abbreviation, logo: teamLogo(op.team || {}), record: oppDef?.record },
     stats: { PTS: predictStat('PTS'), REB: predictStat('REB'), AST: predictStat('AST') },
   };

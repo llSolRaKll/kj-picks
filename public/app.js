@@ -18,8 +18,9 @@ const VIEWS = [
   { id: 'partidos', name: '📅 Partidos' },
   { id: 'comparar', name: '⚔️ Comparar' },
   { id: 'predicciones', name: '🔮 Predicciones' },
+  { id: 'seguros', name: '🎯 Picks 90%', nbaOnly: true },
 ];
-const viewsFor = (league) => VIEWS.filter((v) => !(v.noUcl && league.zones === 'ucl') && !(v.soccerOnly && league.sport !== 'soccer'));
+const viewsFor = (league) => VIEWS.filter((v) => !(v.noUcl && league.zones === 'ucl') && !(v.soccerOnly && league.sport !== 'soccer') && !(v.nbaOnly && league.sport !== 'basketball'));
 
 // Nombres en español de las estadísticas
 const STAT_ES = {
@@ -163,6 +164,7 @@ async function router() {
     else if (view === 'comparar') await renderCompare(league, id);
     else if (view === 'partidos') await (league.sport === 'basketball' ? renderNbaMatchday(league) : renderMatchday(league));
     else if (view === 'predicciones') await (league.sport === 'basketball' ? renderPredictions(league) : renderSoccerPredictions(league));
+    else if (view === 'seguros' && league.sport === 'basketball') await renderSafePicks(league);
     else await renderStandings(league);
   } catch (e) { console.error(e); fail(e); }
 }

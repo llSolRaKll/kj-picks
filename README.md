@@ -28,6 +28,13 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - **Pronósticos de fútbol:** los próximos partidos de las 5 grandes ligas con su 1X2, resultado más probable, +2,5 y ambos marcan.
 - Top 3 de líderes NBA, el **máximo goleador** de cada liga y el **líder y top 3** de cada competición.
 
+### 🎯 Picks 90% (NBA)
+- **Picks de alta probabilidad:** para los partidos de hoy y mañana, la línea más alta ("más de X,5" puntos, rebotes, asistencias, triples o P+R+A) que el modelo **y** el historial del jugador dan como **90% o más**: modelo ≥85%, la superó en ≥85% de sus últimos 15 partidos y la media de las dos ≥90%.
+- **Efecto de las bajas (algoritmo con / sin compañero):** con el **parte de lesiones oficial de ESPN**, cruza los partidos de cada jugador con los de su compañero lesionado y compara su media **con él** y **sin él** (cuantos más partidos sin él, más se fía). Si nunca jugaron separados, reparte el 80% de la producción del ausente entre la rotación. Si la baja ya dura varios partidos, solo aplica el 40% porque la forma reciente ya lo recoge.
+- **🚑 Bajas y quién se beneficia:** cada baja importante con los compañeros que más suben (p. ej. "18,1 → 30,5 pts sin él").
+- **📈 Seguimiento:** los picks se guardan solos en el navegador y se marcan ✓ / ✗ con el resultado real; además, un **backtest** repite la selección en los últimos 10 partidos de cada jugador (≈90% de acierto en la prueba).
+- Excluye a jugadores de baja o en duda (Day-To-Day) y avisa de que combinar picks multiplica el riesgo.
+
 ### Clasificación
 - Tabla de cada liga con zonas (playoffs y play-in, Champions, Europa League, descenso).
 - **Forma de los últimos 5 partidos** de cada equipo.
@@ -127,6 +134,7 @@ kj-picks/
 │   ├── matchday-nba.js    # Partidos NBA de los próximos días con predicciones
 │   ├── projection.js      # Proyección de final de temporada (Monte Carlo)
 │   ├── backtest.js        # ¿Acierta el modelo? Comprobación con partidos ya jugados
+│   ├── safe-picks.js      # 🎯 Picks 90%, efecto de las bajas y seguimiento
 │   ├── compare.js         # Comparador de equipos
 │   ├── search.js          # Buscador global de jugadores y equipos
 │   ├── styles.css · home.css · more.css
