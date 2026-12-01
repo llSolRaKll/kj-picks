@@ -145,7 +145,7 @@ async function predictPlayer(league, p, defense, leaguePA) {
 
   return {
     p, home, live, nextDate, gamesUsed: played.length, played, restDays,
-    opp: { name: op.team?.displayName, abbr: op.team?.abbreviation, logo: teamLogo(op.team || {}), record: oppDef?.record },
+    opp: { id: String(op.id), name: op.team?.displayName, abbr: op.team?.abbreviation, logo: teamLogo(op.team || {}), record: oppDef?.record },
     stats: { PTS: predictStat('PTS'), REB: predictStat('REB'), AST: predictStat('AST') },
   };
 }
@@ -156,7 +156,7 @@ function nbaContext() {
   nbaCtxPromise ||= api('site/v2/sports/basketball/nba/standings').then((standings) => {
     const defense = {};
     for (const g of standings.children || []) for (const e of g.standings.entries) {
-      defense[e.team.id] = { pa: getStat(e, 'avgPointsAgainst').v, pf: getStat(e, 'avgPointsFor').v, w: getStat(e, 'wins').v || 0,
+      defense[e.team.id] = { abbr: e.team.abbreviation, pa: getStat(e, 'avgPointsAgainst').v, pf: getStat(e, 'avgPointsFor').v, w: getStat(e, 'wins').v || 0,
         l: getStat(e, 'losses').v || 0, name: e.team.displayName, record: getStat(e, 'overall').d };
     }
     return { defense, leaguePA: mean(Object.values(defense).map((d) => d.pa).filter(Boolean)) };

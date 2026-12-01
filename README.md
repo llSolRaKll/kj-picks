@@ -33,6 +33,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - **Efecto de las bajas (algoritmo con / sin compañero):** con el **parte de lesiones oficial de ESPN**, cruza los partidos de cada jugador con los de su compañero lesionado y compara su media **con él** y **sin él** (cuantos más partidos sin él, más se fía). Si nunca jugaron separados, reparte el 80% de la producción del ausente entre la rotación. Si la baja ya dura varios partidos, solo aplica el 40% porque la forma reciente ya lo recoge.
 - **🚑 Bajas y quién se beneficia:** cada baja importante con los compañeros que más suben (p. ej. "18,1 → 30,5 pts sin él").
 - **📈 Seguimiento:** los picks se guardan solos en el navegador y se marcan ✓ / ✗ con el resultado real; además, un **backtest** repite la selección en los últimos 10 partidos de cada jugador (≈92% de acierto en la prueba tras calibrarlo).
+- **Rival:** el historial se ajusta por la defensa del rival y la diferencia de nivel entre equipos (±12%), lo que sube el acierto contra buenas defensas de 88,5% a 91,6%.
 - Excluye a jugadores de baja o en duda (Day-To-Day) y avisa de que combinar picks multiplica el riesgo.
 
 ### Clasificación

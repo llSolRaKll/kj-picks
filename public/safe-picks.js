@@ -47,6 +47,14 @@ function spBestLine(vals, mu, sigma, minLine) {
   return best;
 }
 
+// Contexto del partido (calibrado con el backtest): el historial se escala según la defensa del rival
+// (puntos que encaja / media de la liga) y la diferencia de nivel entre equipos (0,4% por punto de diferencia neta), tope ±12%
+function spCtxK(me, op, lg) {
+  if (!op?.pa || !lg) return 1;
+  const diff = me?.pf && op.pf ? (me.pf - me.pa) - (op.pf - op.pa) : 0;
+  return clamp(1 + (op.pa / lg - 1) + 0.004 * clamp(diff, -15, 15), 0.88, 1.12);
+}
+
 // Irregularidad de minutos (coef. de variación de los últimos 10): más irregular = más incertidumbre
 const spMinCv = (games) => { const m = games.slice(0, 10).map((g) => g.vals.MIN ?? 0); const a = mean(m); return a > 0 ? stdev(m) / a : 0; };
 
@@ -70,14 +78,15 @@ function spAbsence(played, starIds, key, star, teamRest) {
 }
 
 // Backtest: repite la selección en los últimos 10 partidos del jugador con solo los datos previos
-function spBacktest(played) {
+function spBacktest(played, kOf = () => 1) {
   const out = [];
   for (let i = 0; i < Math.min(10, played.length); i++) {
     const prior = played.slice(i + 1);
     if (prior.length < 8) break;
+    const k = kOf(played[i]);
     for (const key of Object.keys(SP_STATS)) {
       const S = SP_STATS[key];
-      const all = prior.map((g) => S.v(g.vals));
+      const all = prior.map((g) => S.v(g.vals) * k);
       const mu = 0.4 * mean(all) + 0.35 * mean(all.slice(0, 10)) + 0.25 * mean(all.slice(0, 5));
       const win = all.slice(0, SP_WINDOW);
       const b = spBestLine(win, mu, Math.max(stdev(win), S.sigMin) * (1 + spMinCv(prior)), S.minLine);
@@ -177,30 +186,39 @@ async function renderSafePicks(league) {
   ]);
   if (location.hash !== page) return;
   const starIds = new Map(starLogs.filter(Array.isArray));
+  const byAbbr = Object.fromEntries(Object.values(ctx.defense).map((d) => [d.abbr, d]));
 
   // ---- Cálculo de picks
   const picks = [], impacts = [], backtest = [];
   for (const r of preds) {
     if (!r || !r.stats || !r.played) continue;
     const p = r.p, played = r.played;
-    backtest.push(...spBacktest(played));
+    const me = ctx.defense[p.teamId];
+    backtest.push(...spBacktest(played, (g) => spCtxK(me, byAbbr[g.opp], ctx.leaguePA)));
+    // Factor de contexto del próximo partido; se quita el ajuste por rival que ya trae la predicción para no contarlo dos veces
+    const op = ctx.defense[r.opp.id];
+    const k = spCtxK(me, op, ctx.leaguePA);
+    const rivF = (w) => (op?.pa && ctx.leaguePA ? clamp(1 + w * (op.pa / ctx.leaguePA - 1), 0.9, 1.1) : 1);
+    const neutral = { PTS: r.stats.PTS.pred / rivF(0.6), REB: r.stats.REB.pred, AST: r.stats.AST.pred / rivF(0.35) };
     const absent = stars.filter((s) => s.teamId === p.teamId && starIds.has(s.id));
     const teamRest = (key) => roster.filter((x) => x.teamId === p.teamId && !isOut(x.id) && x.min >= 15).reduce((s, x) => s + (x.avg[SP_STATS[key].avg] || 0), 0);
     const minCv = spMinCv(played);
-    const ratio = r.stats.PTS.base > 0 ? r.stats.PTS.pred / r.stats.PTS.base : 1;
+    const ratio = r.stats.PTS.base > 0 ? neutral.PTS / r.stats.PTS.base : 1;
     for (const key of Object.keys(SP_STATS)) {
       const S = SP_STATS[key];
-      const all = played.map((g) => S.v(g.vals));
-      let mu = key === 'PRA' ? r.stats.PTS.pred + r.stats.REB.pred + r.stats.AST.pred
-        : r.stats[key] ? r.stats[key].pred : (0.4 * mean(all) + 0.35 * mean(all.slice(0, 10)) + 0.25 * mean(all.slice(0, 5))) * ratio;
+      const raw = played.map((g) => S.v(g.vals));
+      const all = raw.map((v) => v * k);
+      let mu = k * (key === 'PRA' ? neutral.PTS + neutral.REB + neutral.AST
+        : neutral[key] ?? (0.4 * mean(raw) + 0.35 * mean(raw.slice(0, 10)) + 0.25 * mean(raw.slice(0, 5))) * ratio);
       const effects = absent.map((s) => ({ s, ...spAbsence(played, starIds.get(s.id), key, s, teamRest(key)) }));
       const injF = clamp(effects.reduce((m, e) => m * e.f, 1), 0.8, 1.5);
       mu *= injF;
       if (key === 'PTS') for (const e of effects) impacts.push({ p, r, ...e });
-      const win = all.slice(0, SP_WINDOW);
+      const win = all.slice(0, SP_WINDOW), rawWin = raw.slice(0, SP_WINDOW);
       const sigma = Math.max(stdev(win), S.sigMin) * (1 + minCv) * (Math.abs(injF - 1) > 0.02 ? 1.1 : 1);
       const best = spBestLine(win, mu, sigma, S.minLine);
-      if (best) picks.push({ ...r, key, mu, sigma, injF, effects, line: best.line, p_: best.p, pm: best.pm, pe: best.pe, hits: best.hits, n: best.n, season: mean(all) });
+      if (best) picks.push({ ...r, key, mu, sigma, injF, k, effects, line: best.line, p_: best.p, pm: best.pm, pe: best.pe,
+        hits: rawWin.filter((v) => v > best.line).length, n: best.n, season: mean(raw) });
     }
   }
   const doubts = candidates.filter((p) => /day/i.test(injuries.get(p.id)?.status || ''));
@@ -246,6 +264,7 @@ async function renderSafePicks(league) {
             <div class="sp-meter"><i style="width:${x.p_ * 100}%"></i></div>
             <div class="factors">
               <span class="factor neutral" data-tip="Historial|La superó en ${x.hits} de sus últimos ${x.n} partidos">Últimos ${x.n}: ${x.hits}/${x.n}</span>
+              ${Math.abs(x.k - 1) > 0.01 ? `<span class="factor ${x.k > 1 ? 'up' : 'down'}" data-tip="Contexto del partido|Defensa de ${esc(x.opp.name || '')} y diferencia de nivel entre equipos: ${x.k >= 1 ? '+' : ''}${fmt((x.k - 1) * 100, 1)}% sobre su historial">Rival ${x.k >= 1 ? '+' : ''}${fmt((x.k - 1) * 100, 0)}%</span>` : ''}
               <span class="factor neutral" data-tip="Predicción del modelo|${fmt(x.mu, 1)} ${S.short} (±${fmt(x.sigma, 1)}) · media de la temporada ${fmt(x.season, 1)}">Previsto ${fmt(x.mu, 1)}</span>
               ${inj.map((e) => `<span class="factor ${e.f > 1 ? 'up' : 'down'}" data-tip="Baja de ${esc(e.s.name)}|${e.real ? `Con él: ${fmt(e.with, 1)} · sin él: ${fmt(e.without, 1)} (${e.n} partidos)` : 'Estimado por reparto de uso (no ha jugado sin él)'}${e.priced ? ' · ya reflejado en la forma reciente' : ''}">Sin ${esc(e.s.name.split(' ').slice(-1)[0])} ${e.f >= 1 ? '+' : ''}${fmt((e.f - 1) * 100, 0)}%</span>`).join('')}
             </div></article>`;
@@ -275,6 +294,7 @@ async function renderSafePicks(league) {
       <div class="card method"><h2>¿Cómo se eligen?</h2>
         <ol>
           <li><b>Predicción:</b> el algoritmo de predicciones de KJ Picks (forma reciente, defensa rival, casa/fuera, minutos, descanso e historial contra el rival).</li>
+          <li><b>Rival:</b> su historial se ajusta según lo que encaja el rival frente a la media de la liga y la diferencia de nivel entre los dos equipos (máximo ±12%). Contra buenas defensas o rivales muy superiores se piden líneas más bajas.</li>
           <li><b>Bajas:</b> si falta un compañero importante (parte oficial de lesiones), se mide cómo rindió el jugador en los partidos sin él frente a los partidos con él. Con pocos partidos se fía menos; si nunca jugó sin él, se reparte el 80% de la producción del ausente entre la rotación.</li>
           <li><b>Línea:</b> se elige la línea más alta en la que el modelo da 85%+, el jugador la superó en 85%+ de sus últimos 15 partidos y la media de las dos llega al 90%. La línea no puede pasar del 70% de lo previsto.</li>
           <li><b>Calibración:</b> los jugadores con minutos irregulares reciben más margen de error, y el historial se suaviza (un 15 de 15 cuenta como ~94%, no como 100%). Ajustado con el backtest para que el 90% sea un 90% real.</li>
