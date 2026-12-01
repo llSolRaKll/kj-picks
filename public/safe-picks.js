@@ -225,14 +225,25 @@ async function renderSafePicks(league) {
   spRecord(picks.filter((x) => !/day/i.test(injuries.get(x.p.id)?.status || '')));
   const trackList = spLoad();
 
-  const state = { stat: 'ALL', sort: 'p' };
+  const state = { stat: 'ALL', sort: 'p', one: true };
+  const gameOf = (x) => [x.p.teamId, x.opp.id].sort().join('-');
   const draw = () => {
     clickHandlers = [];
     const pct = (x) => fmt(x * 100, 0) + '%';
     const dateTxt = (r) => r.nextDate.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + r.nextDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
     const list = picks.filter((x) => state.stat === 'ALL' || x.key === state.stat)
       .filter((x) => !/day/i.test(injuries.get(x.p.id)?.status || ''))
-      .sort((a, b) => (state.sort === 'p' ? b.p_ - a.p_ : state.sort === 'date' ? a.nextDate - b.nextDate : b.line - a.line));
+      .sort((a, b) => (state.sort === 'p' ? b.p_ - a.p_ || b.line - a.line : state.sort === 'date' ? a.nextDate - b.nextDate : b.line - a.line));
+    // Un pick por jugador (el de más probabilidad): los picks de un mismo jugador fallan juntos
+    const perPlayer = new Map();
+    for (const x of [...list].sort((a, b) => b.p_ - a.p_)) { if (!perPlayer.has(x.p.id)) perPlayer.set(x.p.id, { best: x, n: 0 }); perPlayer.get(x.p.id).n++; }
+    const shown = state.one ? list.filter((x) => perPlayer.get(x.p.id).best === x) : list;
+    // Combinada sugerida: los mejores picks de jugadores y partidos distintos
+    const legs = [], usedP = new Set(), usedG = new Set();
+    for (const x of picks.filter((x) => !/day/i.test(injuries.get(x.p.id)?.status || '')).sort((a, b) => b.p_ - a.p_)) {
+      if (legs.length >= 4 || usedP.has(x.p.id) || usedG.has(gameOf(x))) continue;
+      legs.push(x); usedP.add(x.p.id); usedG.add(gameOf(x));
+    }
     const bt = state.stat === 'ALL' ? backtest : backtest.filter((x) => x.key === state.stat);
     const btHit = bt.length ? bt.filter((x) => x.hit).length / bt.length : null;
     const res = trackList.filter((x) => x.res === 'W' || x.res === 'L');
@@ -247,13 +258,14 @@ async function renderSafePicks(league) {
       controls: field('Estadística', `<div class="seg stat-seg" id="spstat"><button type="button" data-k="ALL" class="${state.stat === 'ALL' ? 'on' : ''}">Todas</button>${Object.entries(SP_STATS).map(([k, S]) => `<button type="button" data-k="${k}" class="${k === state.stat ? 'on' : ''}">${S.icon} ${S.name}</button>`).join('')}</div>`) +
         field('Ordenar por', `<select id="spsort"><option value="p" ${state.sort === 'p' ? 'selected' : ''}>Probabilidad</option><option value="line" ${state.sort === 'line' ? 'selected' : ''}>Línea más alta</option><option value="date" ${state.sort === 'date' ? 'selected' : ''}>Fecha del partido</option></select>`) }) +
       `<div class="kpis">
-        <div class="kpi has-spot">${SPOT}<span>Picks de 90%+</span><b>${list.length}</b><small>${playing.size / 2 | 0} partidos analizados · ${candidates.length} jugadores</small></div>
+        <div class="kpi has-spot">${SPOT}<span>Picks de 90%+</span><b>${list.length}</b><small>${perPlayer.size} jugadores distintos · ${playing.size / 2 | 0} partidos</small></div>
         <div class="kpi has-spot" data-tip="Backtest|Se repite la selección en los últimos 10 partidos de cada jugador usando solo los datos de antes">${SPOT}<span>Acierto en el backtest</span><b>${btHit == null ? '–' : cu(btHit * 100, 0, '%')}</b><small>${bt.filter((x) => x.hit).length} de ${bt.length} picks pasados</small></div>
         <div class="kpi has-spot" data-tip="Seguimiento real|Picks guardados en este navegador y resueltos con el resultado real">${SPOT}<span>Seguimiento real</span><b>${trHit == null ? '–' : cu(trHit * 100, 0, '%')}</b><small>${res.filter((x) => x.res === 'W').length}-${res.filter((x) => x.res === 'L').length} · ${trackList.filter((x) => x.res == null).length} pendientes</small></div>
         <div class="kpi has-spot">${SPOT}<span>Bajas importantes</span><b>${stars.length}</b><small>${doubts.length} jugador(es) en duda excluidos</small></div>
       </div>
-      <div class="card"><div class="card-head"><div><h2>🎯 Picks con 90% o más</h2><div class="sub">"Más de X,5" = tiene que llegar al menos a X+1 · pasa el ratón por los datos para ver el detalle</div></div></div>
-        ${list.length ? `<div class="sp-grid">${list.map((x) => {
+      <div class="card"><div class="card-head"><div><h2>🎯 Picks con 90% o más</h2><div class="sub">"Más de X,5" = tiene que llegar al menos a X+1 · pasa el ratón por los datos para ver el detalle</div></div>
+        <label class="sp-toggle"><input type="checkbox" id="spone" ${state.one ? 'checked' : ''}> Solo el mejor pick de cada jugador</label></div>
+        ${shown.length ? `<div class="sp-grid">${shown.map((x) => {
           const S = SP_STATS[x.key];
           const inj = x.effects.filter((e) => Math.abs(e.f - 1) > 0.01);
           return `<article class="sp-card has-spot">${SPOT}
@@ -263,6 +275,7 @@ async function renderSafePicks(league) {
             <div class="sp-line">${S.icon} Más de <b>${fmt(x.line, 1)}</b> ${esc(S.short)}</div>
             <div class="sp-meter"><i style="width:${x.p_ * 100}%"></i></div>
             <div class="factors">
+              ${state.one && perPlayer.get(x.p.id).n > 1 ? `<span class="factor neutral" data-tip="Más picks de este jugador|Desmarca «Solo el mejor pick» para verlos. Ojo: los picks de un mismo jugador suelen fallar a la vez.">+${perPlayer.get(x.p.id).n - 1} pick${perPlayer.get(x.p.id).n > 2 ? 's' : ''}</span>` : ''}
               <span class="factor neutral" data-tip="Historial|La superó en ${x.hits} de sus últimos ${x.n} partidos">Últimos ${x.n}: ${x.hits}/${x.n}</span>
               ${Math.abs(x.k - 1) > 0.01 ? `<span class="factor ${x.k > 1 ? 'up' : 'down'}" data-tip="Contexto del partido|Defensa de ${esc(x.opp.name || '')} y diferencia de nivel entre equipos: ${x.k >= 1 ? '+' : ''}${fmt((x.k - 1) * 100, 1)}% sobre su historial">Rival ${x.k >= 1 ? '+' : ''}${fmt((x.k - 1) * 100, 0)}%</span>` : ''}
               <span class="factor neutral" data-tip="Predicción del modelo|${fmt(x.mu, 1)} ${S.short} (±${fmt(x.sigma, 1)}) · media de la temporada ${fmt(x.season, 1)}">Previsto ${fmt(x.mu, 1)}</span>
@@ -270,6 +283,10 @@ async function renderSafePicks(league) {
             </div></article>`;
         }).join('')}</div>` : '<div class="empty">Ahora mismo ninguna línea llega al 90% con los partidos de hoy y mañana. Vuelve más tarde: se recalcula con cada parte de lesiones.</div>'}
       </div>
+      ${legs.length >= 2 ? `<div class="card"><div class="card-head"><div><h2>🧩 Combinada sugerida</h2><div class="sub">Los picks más fiables de jugadores y partidos distintos, para que un mal partido no tumbe varios a la vez</div></div></div>
+        <div class="sp-combo">${legs.map((x, i) => `<div class="sp-leg"><span class="sp-n">${i + 1}</span><img class="face" src="${esc(x.p.img || '')}" alt="" ${imgFallback}><div><b>${esc(x.p.name)}</b><small>Más de ${fmt(x.line, 1)} ${esc(SP_STATS[x.key].short)} · ${esc(x.p.team)} ${x.home ? 'vs' : '@'} ${esc(x.opp.abbr || '')}</small></div><span class="sp-prob">${pct(x.p_)}</span></div>`).join('')}</div>
+        <div class="sp-combo-p">${[2, 3, 4].filter((n) => n <= legs.length).map((n) => { const p = legs.slice(0, n).reduce((m, x) => m * x.p_, 1); return `<div><span>${n} picks (1–${n})</span><b>${pct(p)}</b></div>`; }).join('')}</div>
+        <p class="note">ⓘ La probabilidad de una combinada es el producto de cada pick: por muy seguros que sean, cuantos más metas, más baja. En el backtest, cuando falla un pick de un jugador, otro pick del mismo jugador falla también el 38% de las veces; por eso aquí nunca se repite jugador ni partido.</p></div>` : ''}
       <div class="card"><div class="card-head"><div><h2>🚑 Bajas y quién se beneficia</h2><div class="sub">Parte de lesiones oficial · cambio en puntos de sus compañeros cuando él no juega</div></div></div>
         ${byStar.size ? `<div class="inj-grid">${[...byStar.values()].map((arr) => {
           const s = arr[0].s, info = injuries.get(s.id) || {};
@@ -304,6 +321,7 @@ async function renderSafePicks(league) {
       </div>`;
     document.querySelectorAll('#spstat button').forEach((b) => { b.onclick = () => { state.stat = b.dataset.k; draw(); }; });
     document.getElementById('spsort').onchange = (e) => { state.sort = e.target.value; draw(); };
+    document.getElementById('spone').onchange = (e) => { state.one = e.target.checked; draw(); };
     const clr = document.getElementById('spclear');
     if (clr) clr.onclick = () => { if (confirm('¿Borrar todo el historial de seguimiento de este navegador?')) { localStorage.removeItem(SP_STORE); trackList.length = 0; draw(); } };
   };

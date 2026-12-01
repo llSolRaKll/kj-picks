@@ -34,6 +34,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - **🚑 Bajas y quién se beneficia:** cada baja importante con los compañeros que más suben (p. ej. "18,1 → 30,5 pts sin él").
 - **📈 Seguimiento:** los picks se guardan solos en el navegador y se marcan ✓ / ✗ con el resultado real; además, un **backtest** repite la selección en los últimos 10 partidos de cada jugador (≈92% de acierto en la prueba tras calibrarlo).
 - **Rival:** el historial se ajusta por la defensa del rival y la diferencia de nivel entre equipos (±12%), lo que sube el acierto contra buenas defensas de 88,5% a 91,6%.
+- **🧩 Combinada sugerida:** los picks más fiables de jugadores y partidos distintos (2, 3 o 4) con su probabilidad conjunta. Por defecto se ve solo el mejor pick de cada jugador, porque en el backtest los picks de un mismo jugador fallan juntos (si falla uno, el otro falla el 38% de las veces).
 - Excluye a jugadores de baja o en duda (Day-To-Day) y avisa de que combinar picks multiplica el riesgo.
 
 ### Clasificación

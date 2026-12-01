@@ -176,3 +176,13 @@
 .sp-tr small { grid-column: 2 / 4; color: var(--text-2); }
 .sp-tr.ok .bt-ico { background: var(--accent); } .sp-tr.ko .bt-ico { background: #e5484d; }
 .sp-tr.vd .bt-ico { background: var(--muted); } .sp-tr.pd .bt-ico { background: var(--surface-3); color: var(--text); }
+.sp-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.sp-toggle input { accent-color: var(--accent); }
+.sp-combo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.sp-leg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.sp-leg .face { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--surface-3); flex: none; }
+.sp-leg div { flex: 1; min-width: 0; } .sp-leg b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp-leg small { color: var(--text-2); font-size: 12px; }
+.sp-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--accent); color: #fff; flex: none; }
+.sp-combo-p { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.sp-combo-p div { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.sp-combo-p span { display: block; font-size: 12px; color: var(--text-2); } .sp-combo-p b { font-size: 22px; font-weight: 800; }
