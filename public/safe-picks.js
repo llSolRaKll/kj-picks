@@ -29,22 +29,26 @@ const SP_STATS = {
   '3PT': { name: 'Triples', short: 'triples', icon: '👌', minLine: 0.5, sigMin: 0.8, v: (x) => x['3PTM'] ?? 0, avg: 'tpm' },
   PRA: { name: 'P+R+A', short: 'P+R+A', icon: '➕', minLine: 14.5, sigMin: 3.5, v: (x) => (x.PTS ?? 0) + (x.REB ?? 0) + (x.AST ?? 0), avg: 'pra' },
 };
-const SP_TARGET = 0.9, SP_FLOOR = 0.85, SP_WINDOW = 15, SP_MIN_MIN = 24;
+const SP_TARGET = 0.9, SP_FLOOR = 0.85, SP_WINDOW = 15, SP_MIN_MIN = 24, SP_MAX_RATIO = 0.7;
 const SP_STORE = 'kjp-picks-v1';
 
 // Línea más alta (x,5) que el modelo y el historial dan como ≥90%
+// (calibrado con el backtest: historial con suavizado de Laplace y línea como máximo al 70% de la predicción)
 function spBestLine(vals, mu, sigma, minLine) {
   let best = null;
   const n = vals.length;
-  for (let L = minLine; L < mu + sigma; L += 1) {
+  for (let L = minLine; L <= SP_MAX_RATIO * mu; L += 1) {
     const pm = 1 - normCdf((L - mu) / sigma);
     const hits = vals.filter((x) => x > L).length;
-    const pe = (hits + 0.5) / (n + 1);
+    const pe = (hits + 1) / (n + 2);
     const p = (pm + pe) / 2;
     if (p >= SP_TARGET && pm >= SP_FLOOR && pe >= SP_FLOOR) best = { line: L, p, pm, pe, hits, n };
   }
   return best;
 }
+
+// Irregularidad de minutos (coef. de variación de los últimos 10): más irregular = más incertidumbre
+const spMinCv = (games) => { const m = games.slice(0, 10).map((g) => g.vals.MIN ?? 0); const a = mean(m); return a > 0 ? stdev(m) / a : 0; };
 
 // Efecto de la baja de un compañero en una estadística
 function spAbsence(played, starIds, key, star, teamRest) {
@@ -76,7 +80,7 @@ function spBacktest(played) {
       const all = prior.map((g) => S.v(g.vals));
       const mu = 0.4 * mean(all) + 0.35 * mean(all.slice(0, 10)) + 0.25 * mean(all.slice(0, 5));
       const win = all.slice(0, SP_WINDOW);
-      const b = spBestLine(win, mu, Math.max(stdev(win), S.sigMin), S.minLine);
+      const b = spBestLine(win, mu, Math.max(stdev(win), S.sigMin) * (1 + spMinCv(prior)), S.minLine);
       if (b) out.push({ key, p: b.p, hit: S.v(played[i].vals) > b.line });
     }
   }
@@ -87,7 +91,11 @@ function spBacktest(played) {
 const spLoad = () => { try { return JSON.parse(localStorage.getItem(SP_STORE)) || []; } catch { return []; } };
 const spSave = (list) => { try { localStorage.setItem(SP_STORE, JSON.stringify(list.slice(-300))); } catch { /* sin espacio */ } };
 function spRecord(picks) {
-  const list = spLoad(), keys = new Set(list.map((x) => x.k));
+  // Los picks de partidos que aún no han empezado y que ya no cumplen el 90% se retiran del registro
+  const now = Date.now();
+  const current = new Set(picks.map((r) => `${r.p.id}-${r.key}-${r.nextDate.toISOString().slice(0, 10)}`));
+  const list = spLoad().filter((x) => x.res != null || new Date(x.date) <= now || current.has(x.k));
+  const keys = new Set(list.map((x) => x.k));
   for (const r of picks) {
     if (r.live) continue;
     const k = `${r.p.id}-${r.key}-${r.nextDate.toISOString().slice(0, 10)}`;
@@ -178,6 +186,7 @@ async function renderSafePicks(league) {
     backtest.push(...spBacktest(played));
     const absent = stars.filter((s) => s.teamId === p.teamId && starIds.has(s.id));
     const teamRest = (key) => roster.filter((x) => x.teamId === p.teamId && !isOut(x.id) && x.min >= 15).reduce((s, x) => s + (x.avg[SP_STATS[key].avg] || 0), 0);
+    const minCv = spMinCv(played);
     const ratio = r.stats.PTS.base > 0 ? r.stats.PTS.pred / r.stats.PTS.base : 1;
     for (const key of Object.keys(SP_STATS)) {
       const S = SP_STATS[key];
@@ -189,7 +198,7 @@ async function renderSafePicks(league) {
       mu *= injF;
       if (key === 'PTS') for (const e of effects) impacts.push({ p, r, ...e });
       const win = all.slice(0, SP_WINDOW);
-      const sigma = Math.max(stdev(win), S.sigMin) * (Math.abs(injF - 1) > 0.02 ? 1.1 : 1);
+      const sigma = Math.max(stdev(win), S.sigMin) * (1 + minCv) * (Math.abs(injF - 1) > 0.02 ? 1.1 : 1);
       const best = spBestLine(win, mu, sigma, S.minLine);
       if (best) picks.push({ ...r, key, mu, sigma, injF, effects, line: best.line, p_: best.p, pm: best.pm, pe: best.pe, hits: best.hits, n: best.n, season: mean(all) });
     }
@@ -267,7 +276,8 @@ async function renderSafePicks(league) {
         <ol>
           <li><b>Predicción:</b> el algoritmo de predicciones de KJ Picks (forma reciente, defensa rival, casa/fuera, minutos, descanso e historial contra el rival).</li>
           <li><b>Bajas:</b> si falta un compañero importante (parte oficial de lesiones), se mide cómo rindió el jugador en los partidos sin él frente a los partidos con él. Con pocos partidos se fía menos; si nunca jugó sin él, se reparte el 80% de la producción del ausente entre la rotación.</li>
-          <li><b>Línea:</b> se elige la línea más alta en la que el modelo da 85%+, el jugador la superó en 85%+ de sus últimos 15 partidos y la media de las dos llega al 90%.</li>
+          <li><b>Línea:</b> se elige la línea más alta en la que el modelo da 85%+, el jugador la superó en 85%+ de sus últimos 15 partidos y la media de las dos llega al 90%. La línea no puede pasar del 70% de lo previsto.</li>
+          <li><b>Calibración:</b> los jugadores con minutos irregulares reciben más margen de error, y el historial se suaviza (un 15 de 15 cuenta como ~94%, no como 100%). Ajustado con el backtest para que el 90% sea un 90% real.</li>
           <li><b>Exclusiones:</b> jugadores con menos de ${SP_MIN_MIN} minutos de media, de baja o en duda (Day-To-Day).</li>
         </ol>
         <p class="note">ⓘ 90% no es 100%: de cada 10 picks, ~1 puede fallar (minutos por paliza, lesión durante el partido, descanso de última hora). Combinar varios en una misma apuesta multiplica el riesgo: 5 picks del 90% juntos salen solo ~59% de las veces. Usa el seguimiento para ver el acierto real.</p>
