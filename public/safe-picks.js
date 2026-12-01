@@ -31,10 +31,12 @@ const SP_STATS = {
 };
 const SP_TARGET = 0.9, SP_FLOOR = 0.85, SP_WINDOW = 15, SP_MIN_MIN = 24, SP_MAX_RATIO = 0.7;
 const SP_STORE = 'kjp-picks-v1';
+// Niveles de exigencia (acierto medido en el backtest: 90% → ~92%, 92% → ~93%, 94% → ~95%)
+const SP_LEVELS = [{ t: 0.9, name: 'Normal (90%+)' }, { t: 0.92, name: 'Alta (92%+)' }, { t: 0.94, name: 'Máxima (94%+)' }];
 
 // Línea más alta (x,5) que el modelo y el historial dan como ≥90%
 // (calibrado con el backtest: historial con suavizado de Laplace y línea como máximo al 70% de la predicción)
-function spBestLine(vals, mu, sigma, minLine) {
+function spBestLine(vals, mu, sigma, minLine, target = SP_TARGET) {
   let best = null;
   const n = vals.length;
   for (let L = minLine; L <= SP_MAX_RATIO * mu; L += 1) {
@@ -42,7 +44,7 @@ function spBestLine(vals, mu, sigma, minLine) {
     const hits = vals.filter((x) => x > L).length;
     const pe = (hits + 1) / (n + 2);
     const p = (pm + pe) / 2;
-    if (p >= SP_TARGET && pm >= SP_FLOOR && pe >= SP_FLOOR) best = { line: L, p, pm, pe, hits, n };
+    if (p >= target && pm >= SP_FLOOR && pe >= SP_FLOOR) best = { line: L, p, pm, pe, hits, n };
   }
   return best;
 }
@@ -78,7 +80,7 @@ function spAbsence(played, starIds, key, star, teamRest) {
 }
 
 // Backtest: repite la selección en los últimos 10 partidos del jugador con solo los datos previos
-function spBacktest(played, kOf = () => 1) {
+function spBacktest(played, kOf = () => 1, target = SP_TARGET) {
   const out = [];
   for (let i = 0; i < Math.min(10, played.length); i++) {
     const prior = played.slice(i + 1);
@@ -89,7 +91,7 @@ function spBacktest(played, kOf = () => 1) {
       const all = prior.map((g) => S.v(g.vals) * k);
       const mu = 0.4 * mean(all) + 0.35 * mean(all.slice(0, 10)) + 0.25 * mean(all.slice(0, 5));
       const win = all.slice(0, SP_WINDOW);
-      const b = spBestLine(win, mu, Math.max(stdev(win), S.sigMin) * (1 + spMinCv(prior)), S.minLine);
+      const b = spBestLine(win, mu, Math.max(stdev(win), S.sigMin) * (1 + spMinCv(prior)), S.minLine, target);
       if (b) out.push({ key, p: b.p, hit: S.v(played[i].vals) > b.line });
     }
   }
@@ -188,13 +190,14 @@ async function renderSafePicks(league) {
   const starIds = new Map(starLogs.filter(Array.isArray));
   const byAbbr = Object.fromEntries(Object.values(ctx.defense).map((d) => [d.abbr, d]));
 
-  // ---- Cálculo de picks
+  // ---- Cálculo de picks (para el nivel de exigencia elegido; se calcula una vez por nivel)
+  const compute = (target) => {
   const picks = [], impacts = [], backtest = [];
   for (const r of preds) {
     if (!r || !r.stats || !r.played) continue;
     const p = r.p, played = r.played;
     const me = ctx.defense[p.teamId];
-    backtest.push(...spBacktest(played, (g) => spCtxK(me, byAbbr[g.opp], ctx.leaguePA)));
+    backtest.push(...spBacktest(played, (g) => spCtxK(me, byAbbr[g.opp], ctx.leaguePA), target));
     // Factor de contexto del próximo partido; se quita el ajuste por rival que ya trae la predicción para no contarlo dos veces
     const op = ctx.defense[r.opp.id];
     const k = spCtxK(me, op, ctx.leaguePA);
@@ -216,19 +219,25 @@ async function renderSafePicks(league) {
       if (key === 'PTS') for (const e of effects) impacts.push({ p, r, ...e });
       const win = all.slice(0, SP_WINDOW), rawWin = raw.slice(0, SP_WINDOW);
       const sigma = Math.max(stdev(win), S.sigMin) * (1 + minCv) * (Math.abs(injF - 1) > 0.02 ? 1.1 : 1);
-      const best = spBestLine(win, mu, sigma, S.minLine);
+      const best = spBestLine(win, mu, sigma, S.minLine, target);
       if (best) picks.push({ ...r, key, mu, sigma, injF, k, effects, line: best.line, p_: best.p, pm: best.pm, pe: best.pe,
         hits: rawWin.filter((v) => v > best.line).length, n: best.n, season: mean(raw) });
     }
   }
+  return { picks, impacts, backtest };
+  };
+  const levels = {};
+  const atLevel = (t) => (levels[t] ||= compute(t));
+  let { picks, impacts, backtest } = atLevel(SP_TARGET);
   const doubts = candidates.filter((p) => /day/i.test(injuries.get(p.id)?.status || ''));
   spRecord(picks.filter((x) => !/day/i.test(injuries.get(x.p.id)?.status || '')));
   const trackList = spLoad();
 
-  const state = { stat: 'ALL', sort: 'p', one: true };
+  const state = { stat: 'ALL', sort: 'p', one: true, level: SP_TARGET };
   const gameOf = (x) => [x.p.teamId, x.opp.id].sort().join('-');
   const draw = () => {
     clickHandlers = [];
+    ({ picks, impacts, backtest } = atLevel(state.level));
     const pct = (x) => fmt(x * 100, 0) + '%';
     const dateTxt = (r) => r.nextDate.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + r.nextDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
     const list = picks.filter((x) => state.stat === 'ALL' || x.key === state.stat)
@@ -256,14 +265,15 @@ async function renderSafePicks(league) {
     app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: '🎯 Picks de alta probabilidad', logo: league.logo,
       sub: 'Líneas que el modelo y el historial del jugador dan como 90% o más · partidos de hoy y mañana',
       controls: field('Estadística', `<div class="seg stat-seg" id="spstat"><button type="button" data-k="ALL" class="${state.stat === 'ALL' ? 'on' : ''}">Todas</button>${Object.entries(SP_STATS).map(([k, S]) => `<button type="button" data-k="${k}" class="${k === state.stat ? 'on' : ''}">${S.icon} ${S.name}</button>`).join('')}</div>`) +
+        field('Exigencia', `<select id="splevel">${SP_LEVELS.map((l) => `<option value="${l.t}" ${l.t === state.level ? 'selected' : ''}>${l.name}</option>`).join('')}</select>`) +
         field('Ordenar por', `<select id="spsort"><option value="p" ${state.sort === 'p' ? 'selected' : ''}>Probabilidad</option><option value="line" ${state.sort === 'line' ? 'selected' : ''}>Línea más alta</option><option value="date" ${state.sort === 'date' ? 'selected' : ''}>Fecha del partido</option></select>`) }) +
       `<div class="kpis">
-        <div class="kpi has-spot">${SPOT}<span>Picks de 90%+</span><b>${list.length}</b><small>${perPlayer.size} jugadores distintos · ${playing.size / 2 | 0} partidos</small></div>
+        <div class="kpi has-spot">${SPOT}<span>Picks de ${fmt(state.level * 100, 0)}%+</span><b>${list.length}</b><small>${perPlayer.size} jugadores distintos · ${playing.size / 2 | 0} partidos</small></div>
         <div class="kpi has-spot" data-tip="Backtest|Se repite la selección en los últimos 10 partidos de cada jugador usando solo los datos de antes">${SPOT}<span>Acierto en el backtest</span><b>${btHit == null ? '–' : cu(btHit * 100, 0, '%')}</b><small>${bt.filter((x) => x.hit).length} de ${bt.length} picks pasados</small></div>
         <div class="kpi has-spot" data-tip="Seguimiento real|Picks guardados en este navegador y resueltos con el resultado real">${SPOT}<span>Seguimiento real</span><b>${trHit == null ? '–' : cu(trHit * 100, 0, '%')}</b><small>${res.filter((x) => x.res === 'W').length}-${res.filter((x) => x.res === 'L').length} · ${trackList.filter((x) => x.res == null).length} pendientes</small></div>
         <div class="kpi has-spot">${SPOT}<span>Bajas importantes</span><b>${stars.length}</b><small>${doubts.length} jugador(es) en duda excluidos</small></div>
       </div>
-      <div class="card"><div class="card-head"><div><h2>🎯 Picks con 90% o más</h2><div class="sub">"Más de X,5" = tiene que llegar al menos a X+1 · pasa el ratón por los datos para ver el detalle</div></div>
+      <div class="card"><div class="card-head"><div><h2>🎯 Picks con ${fmt(state.level * 100, 0)}% o más</h2><div class="sub">"Más de X,5" = tiene que llegar al menos a X+1 · pasa el ratón por los datos para ver el detalle</div></div>
         <label class="sp-toggle"><input type="checkbox" id="spone" ${state.one ? 'checked' : ''}> Solo el mejor pick de cada jugador</label></div>
         ${shown.length ? `<div class="sp-grid">${shown.map((x) => {
           const S = SP_STATS[x.key];
@@ -315,12 +325,14 @@ async function renderSafePicks(league) {
           <li><b>Bajas:</b> si falta un compañero importante (parte oficial de lesiones), se mide cómo rindió el jugador en los partidos sin él frente a los partidos con él. Con pocos partidos se fía menos; si nunca jugó sin él, se reparte el 80% de la producción del ausente entre la rotación.</li>
           <li><b>Línea:</b> se elige la línea más alta en la que el modelo da 85%+, el jugador la superó en 85%+ de sus últimos 15 partidos y la media de las dos llega al 90%. La línea no puede pasar del 70% de lo previsto.</li>
           <li><b>Calibración:</b> los jugadores con minutos irregulares reciben más margen de error, y el historial se suaviza (un 15 de 15 cuenta como ~94%, no como 100%). Ajustado con el backtest para que el 90% sea un 90% real.</li>
+          <li><b>Exigencia:</b> puedes subir el mínimo a 92% o 94%. Salen menos picks, pero en el backtest el acierto sube de ~92% (normal) a ~93% (alta) y ~95% (máxima).</li>
           <li><b>Exclusiones:</b> jugadores con menos de ${SP_MIN_MIN} minutos de media, de baja o en duda (Day-To-Day).</li>
         </ol>
         <p class="note">ⓘ 90% no es 100%: de cada 10 picks, ~1 puede fallar (minutos por paliza, lesión durante el partido, descanso de última hora). Combinar varios en una misma apuesta multiplica el riesgo: 5 picks del 90% juntos salen solo ~59% de las veces. Usa el seguimiento para ver el acierto real.</p>
       </div>`;
     document.querySelectorAll('#spstat button').forEach((b) => { b.onclick = () => { state.stat = b.dataset.k; draw(); }; });
     document.getElementById('spsort').onchange = (e) => { state.sort = e.target.value; draw(); };
+    document.getElementById('splevel').onchange = (e) => { state.level = +e.target.value; draw(); };
     document.getElementById('spone').onchange = (e) => { state.one = e.target.checked; draw(); };
     const clr = document.getElementById('spclear');
     if (clr) clr.onclick = () => { if (confirm('¿Borrar todo el historial de seguimiento de este navegador?')) { localStorage.removeItem(SP_STORE); trackList.length = 0; draw(); } };
