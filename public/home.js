@@ -15,14 +15,13 @@ function renderHome() {
     <section class="home-hero">
       <div class="hero-grid">
         <div class="hero-content">
-          <div class="eyebrow">Temporada 2026-27 · NBA y fútbol europeo</div>
           <h1>Lo que hará cada jugador en su próximo partido</h1>
           <p>Puntos, rebotes y asistencias previstos para cada estrella de la NBA, y tiros y goles para las grandes ligas de fútbol, calculados con el registro partido a partido de cada jugador.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#/nba/predicciones">Ver predicciones NBA</a>
             <a class="btn btn-ghost" href="#/nba/partidos">Partidos de hoy</a>
           </div>
-          <div class="home-meta"><span><b>${n}</b> competiciones</span><span>Datos de ESPN, actualizados cada ~5 min</span></div>
+          <div class="home-meta"><span>Temporada <b>2026-27</b></span><span><b>${n}</b> competiciones</span><span>Datos de ESPN, actualizados cada ~5 min</span></div>
         </div>
         <aside class="hero-side" id="heroFeature">${sk(330)}</aside>
       </div>
@@ -63,6 +62,7 @@ function renderHome() {
       <div class="sec-head"><div><h2>Qué puedes hacer en KJ Picks</h2></div></div>
       <div class="feature-grid">
         ${[
+          ['target', 'Picks 90%', 'Líneas de jugador que el modelo y su historial dan como 90% o más, con seguimiento de aciertos', '#/nba/seguros'],
           ['chart', 'Predicciones', 'Puntos, rebotes y asistencias de cada estrella NBA; tiros a puerta, tiros, goles y asistencias de los goleadores', '#/nba/predicciones'],
           ['calendar', 'Partidos', 'Probabilidad de victoria, marcador más probable, hándicap y total de cada partido de la NBA y del fútbol', '#/nba/partidos'],
           ['trophy', 'Líderes', 'Anotadores, asistentes, reboteadores, tapones, robos y pérdidas, siempre actualizados', '#/nba/lideres'],

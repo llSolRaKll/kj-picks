@@ -49,6 +49,7 @@ const cu = (n, d = 1, suffix = '', prefix = '') => (n == null || isNaN(n) ? '–
 const SPOT = '';
 // Iconos de línea (trazos de lucide), 16 px y trazo 1,5, con el color del texto que acompañan
 const ICONS = {
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -151,6 +152,7 @@ function renderNav(leagueKey, view, crumbs = []) {
   document.getElementById('viewNav').innerHTML = league ? viewsFor(league).map((v) =>
     `<a href="#/${leagueKey}/${v.id}" class="${v.id === viewActive ? 'active' : ''}">${v.name}</a>`).join('') : '';
   document.getElementById('viewNav').style.display = league ? '' : 'none';
+  fitTabs();
   setCrumbs(league ? [[GROUPS[league.group].name], [league.name, `#/${leagueKey}/clasificacion`], ...crumbs] : [['Inicio']]);
   document.getElementById('sidebar').classList.remove('open');
 }
@@ -192,9 +194,26 @@ themeBtn.onclick = () => {
 paintThemeBtn();
 document.getElementById('menuBtn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
 
+// Pestañas que no caben: la activa siempre a la vista y un desvanecido en el borde que queda oculto
+function fitTabs() {
+  const nav = document.getElementById('viewNav');
+  const mark = () => {
+    const over = nav.scrollWidth > nav.clientWidth + 1;
+    nav.classList.toggle('fade-r', over && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+    nav.classList.toggle('fade-l', over && nav.scrollLeft > 2);
+  };
+  const act = nav.querySelector('.active');
+  if (act) nav.scrollLeft = Math.max(0, act.offsetLeft - (nav.clientWidth - act.offsetWidth) / 2);
+  mark();
+  if (!nav.dataset.fit) { nav.dataset.fit = '1'; nav.addEventListener('scroll', mark, { passive: true }); addEventListener('resize', mark); }
+}
+
 function pageHead({ eyebrow, title, sub, logo, controls = '' }) {
+  // Sin etiqueta sobre el título: la temporada (si la hay) pasa a la línea de debajo
+  const season = String(eyebrow || '').match(/^\d{4}(-\d{2,4})?/)?.[0] || '';
+  const line = [season, sub].filter(Boolean).join(' · ');
   return `<div class="page-head"><div class="title">${logo ? `<img src="${esc(logo)}" alt="" ${imgFallback}>` : ''}<div>
-    ${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}<h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div></div>
+    <h1>${esc(title)}</h1>${line ? `<div class="sub">${esc(line)}</div>` : ''}</div></div>
     ${controls ? `<div class="controls">${controls}</div>` : ''}</div>`;
 }
 const field = (label, html) => `<div class="field"><label>${esc(label)}</label>${html}</div>`;
@@ -602,9 +621,9 @@ async function renderPlayer(league, playerId) {
         ${a.team?.logos?.[0]?.href ? `<img class="team-logo" src="${esc(a.team.logos[0].href)}" alt="">` : ''}
         ${a.headshot?.href ? `<img class="photo" src="${esc(a.headshot.href)}" alt="">` : `<span class="avatar photo">${esc((a.firstName || a.displayName || '?')[0])}${esc((a.lastName || '')[0] || '')}</span>`}
         <div>
-          <div class="eyebrow">${esc(league.name)}${a.jersey ? ' · #' + esc(a.jersey) : ''}</div>
           <h1>${esc(a.displayName || 'Jugador')}</h1>
           <div class="chips">
+            ${a.jersey ? `<span class="chip num">#${esc(a.jersey)}</span>` : ''}
             ${a.team ? `<a class="chip" href="#/${league.slug}/equipo/${a.team.id}"><img src="${esc(a.team.logos?.[0]?.href || '')}" alt="" ${imgFallback}>${esc(a.team.displayName)}</a>` : ''}
             ${a.position?.displayName ? `<span class="chip">${esc(posName(league.sport, a.position.displayName))}</span>` : ''}
             ${a.age ? `<span class="chip">${a.age} años</span>` : ''}

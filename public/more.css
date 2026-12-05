@@ -7,6 +7,8 @@
 }
 .more-toggle span { color: var(--text-2); font-weight: 500; }
 .more-toggle:hover { border-color: color-mix(in srgb, var(--text) 22%, transparent); }
+.more-toggle:active, .more-btn:active, .seg button:active, .cmp-swap:active { transform: scale(.97); }
+.more-toggle, .more-btn, .seg button { transition: color .15s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease), transform .12s var(--ease); }
 .more-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Tarjeta de predicción en la ficha de jugador de fútbol */
@@ -51,7 +53,7 @@
 .mp-bar.sm { height: 22px; border-radius: 8px; }
 .mp-bar.sm i { font-size: 12px; }
 .md-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-.md-chips span { font-size: 12px; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--line); padding: 4px 8px; border-radius: 6px; }
+.md-chips span { font-size: 12px; color: var(--text-2); background: var(--surface-2); padding: 4px 8px; border-radius: 6px; }
 .md-chips b { color: var(--text); }
 .md-pts { color: var(--accent); font-size: 15px; }
 .b2b { color: #e5a13b; font-weight: 500; }
@@ -91,14 +93,14 @@
 /* ¿Acierta el modelo? */
 .bt-card { margin-top: 16px; }
 .bt-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; margin-top: 16px; }
-.bt-row { display: grid; grid-template-columns: 22px 22px auto 22px 1fr; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+.bt-row { display: grid; grid-template-columns: 22px 22px auto 22px 1fr; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
 .bt-row img { width: 22px; height: 22px; object-fit: contain; }
 .bt-row small { color: var(--text-2); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bt-ico { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-weight: 600; color: #fff; }
 .ok .bt-ico { color: var(--on-accent); }
 .bt-row.ok .bt-ico { background: var(--accent); }
 .bt-row.ko .bt-ico { background: var(--bad); }
-.cal { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.cal { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--surface-2); }
 .cal-title { font-weight: 500; font-size: 14px; margin-bottom: 10px; }
 .cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
 .cal-item > span { font-size: 12px; color: var(--text-2); display: block; margin-bottom: 4px; }
@@ -151,19 +153,19 @@
 
 /* ---- Picks de alta probabilidad */
 .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
-.sp-card { position: relative; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s; }
-.sp-card:hover { border-color: color-mix(in srgb, var(--text) 22%, transparent); }
+.sp-card { position: relative; overflow: hidden; background: var(--surface-2); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; transition: background-color .15s var(--ease); }
+.sp-card:hover { background: var(--surface-3); }
 .sp-card header { display: flex; align-items: center; gap: 10px; }
 .sp-card header .face { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--surface-3); flex: none; }
 .sp-card header div { flex: 1; min-width: 0; }
 .sp-card header b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp-card header small { color: var(--text-2); font-size: 12px; }
 .sp-prob { font-size: 18px; color: var(--accent); font-variant-numeric: tabular-nums; }
-.sp-line { font-size: 15px; } .sp-line b { font-size: 26px; }
+.sp-line { font-size: 15px; color: var(--text-2); } .sp-line b { font-size: 30px; font-weight: 600; letter-spacing: -.03em; color: var(--text); }
 .sp-meter { height: 6px; border-radius: 6px; background: var(--surface-3); overflow: hidden; }
 .sp-meter i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
 .inj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
-.inj-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.inj-card { background: var(--surface-2); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .inj-head { display: flex; align-items: center; gap: 10px; }
 .inj-head .face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--surface-3); flex: none; }
 .inj-head div { flex: 1; min-width: 0; } .inj-head b { display: block; } .inj-head small { color: var(--text-2); font-size: 12px; }
@@ -173,7 +175,7 @@
 .inj-row span:last-child { text-align: right; font-weight: 500; }
 .down-t { color: var(--bad); font-weight: 500; } .up-t { color: var(--accent); font-weight: 500; }
 .sp-track { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; }
-.sp-tr { display: grid; grid-template-columns: 22px auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; }
+.sp-tr { display: grid; grid-template-columns: 22px auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
 .sp-tr .bt-ico { grid-row: span 2; }
 .sp-tr small { grid-column: 2 / 4; color: var(--text-2); }
 .sp-tr.ok .bt-ico { background: var(--accent); } .sp-tr.ko .bt-ico { background: var(--bad); }
@@ -181,10 +183,10 @@
 .sp-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); cursor: pointer; white-space: nowrap; }
 .sp-toggle input { accent-color: var(--accent); }
 .sp-combo { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
-.sp-leg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.sp-leg { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
 .sp-leg .face { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--surface-3); flex: none; }
 .sp-leg div { flex: 1; min-width: 0; } .sp-leg b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp-leg small { color: var(--text-2); font-size: 12px; }
 .sp-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-family: var(--mono); font-weight: 500; background: var(--accent); color: var(--on-accent); flex: none; }
 .sp-combo-p { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.sp-combo-p div { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
-.sp-combo-p span { display: block; font-size: 12px; color: var(--text-2); } .sp-combo-p b { font-size: 22px; }
+.sp-combo-p div { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.sp-combo-p span { display: block; font-size: 12px; color: var(--text-2); } .sp-combo-p b { font-size: 24px; font-weight: 600; }
