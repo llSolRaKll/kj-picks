@@ -60,7 +60,7 @@ function projectionCard(league, entries, proj, title) {
   const rows = [...entries].sort((a, b) => proj.byId[b.team.id].exp - proj.byId[a.team.id].exp);
   const pc = (x) => (x < 0.005 ? '<span class="muted-s">–</span>' : x > 0.995 ? '>99%' : fmt(x * 100, 0) + '%');
   const cell = (x, bad) => `<td class="pj-cell"><span class="pj-bar ${bad ? 'bad' : ''}" style="--w:${x * 100}%"></span><b>${pc(x)}</b></td>`;
-  return `<div class="card pj-card"><div class="card-head"><div><h2>🔮 Proyección de final de temporada${title ? ' · ' + esc(title) : ''}</h2>
+  return `<div class="card pj-card"><div class="card-head"><div><h2>Proyección de final de temporada${title ? ' · ' + esc(title) : ''}</h2>
       <div class="sub">${fmt(SIMS, 0)} simulaciones del resto de la temporada${proj.fixtures ? ' con el calendario real de cada equipo' : ''} · ${proj.unit} esperados al final</div></div></div>
     <div class="table-wrap"><table><thead><tr><th>#</th><th class="l">Equipo</th><th>Quedan</th><th>${proj.unit === 'puntos' ? 'Pts' : 'V'} proy.</th>${proj.zones.map(([z]) => `<th>${esc(z)}</th>`).join('')}</tr></thead><tbody>
       ${rows.map((e, i) => { const p = proj.byId[e.team.id]; return `<tr class="click" onclick="location.hash='#/${league.slug}/equipo/${e.team.id}'"><td><span class="pos">${i + 1}</span></td>

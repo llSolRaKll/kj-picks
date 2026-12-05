@@ -101,7 +101,7 @@ async function renderSoccerTeamExtras(league, team, teamId) {
       const opLogo = teamLogo(op.team || {}), meLogo = teamLogo(team);
       const when = new Date(next.date);
       const os = seasonSummary(opGames);
-      predHtml = `<div class="card mp-card"><div class="card-head"><div><h2>🔮 Predicción del próximo partido</h2>
+      predHtml = `<div class="card mp-card"><div class="card-head"><div><h2>Predicción del próximo partido</h2>
           <div class="sub">${home ? 'En casa' : 'Fuera'} · ${esc(when.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${esc(when.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }))}</div></div>
           <span class="chip">Algoritmo KJ Picks</span></div>
         <div class="mp-teams">
@@ -130,7 +130,7 @@ async function renderSoccerTeamExtras(league, team, teamId) {
   // ---- Estadísticas de la temporada
   const chart = games.map((g) => ({ value: g.gf, label: g.date.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' }),
     tip: `${g.home ? 'vs' : '@'} ${g.opp}|${g.gf}-${g.ga} · ${RES_ES[g.res][1]}|${g.date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}` }));
-  const statsHtml = `<div class="card"><div class="card-head"><div><h2>📊 Estadísticas de la temporada</h2><div class="sub">${s.n} partidos de ${esc(league.name)}</div></div>
+  const statsHtml = `<div class="card"><div class="card-head"><div><h2>Estadísticas de la temporada</h2><div class="sub">${s.n} partidos de ${esc(league.name)}</div></div>
       ${s.streak ? `<span class="chip">Racha: ${s.streak.n} ${RESW[s.streak.res]}${s.unbeaten >= 3 ? ` · ${s.unbeaten} sin perder` : ''}${s.scoring >= 3 ? ` · marcando en ${s.scoring} seguidos` : ''}</span>` : ''}</div>
     <div class="kpis">
       <div class="kpi has-spot">${SPOT}<span>Goles a favor / partido</span><b>${cu(s.gf, 2)}</b><small>Casa ${fmt(s.home.gf, 2)} · Fuera ${fmt(s.away.gf, 2)}</small></div>

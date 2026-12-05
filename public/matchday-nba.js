@@ -83,7 +83,7 @@ async function renderNbaMatchday(league) {
       ${x.pH != null ? `<div class="mp-bar sm">
           <i class="a" style="width:${(1 - x.pH) * 100}%" data-tip="Gana ${esc(name(x.A))}|${pctTxt(1 - x.pH)}">${1 - x.pH > 0.12 ? pctTxt(1 - x.pH) : ''}</i>
           <i class="w" style="width:${x.pH * 100}%" data-tip="Gana ${esc(name(x.H))}|${pctTxt(x.pH)}">${x.pH > 0.12 ? pctTxt(x.pH) : ''}</i></div>
-        <div class="md-chips"><span data-tip="Diferencia esperada|${esc(spread)}">Hándicap: <b>${esc(spread)}</b></span><span data-tip="Puntos totales esperados|${fmt(x.ph + x.pa, 1)}">Total: <b>${half(x.ph + x.pa)}</b></span><a class="cmp-chip" href="#/nba/comparar/${x.H.id}-${x.A.id}">⚔️ Comparar</a></div>`
+        <div class="md-chips"><span data-tip="Diferencia esperada|${esc(spread)}">Hándicap: <b>${esc(spread)}</b></span><span data-tip="Puntos totales esperados|${fmt(x.ph + x.pa, 1)}">Total: <b>${half(x.ph + x.pa)}</b></span><a class="cmp-chip" href="#/nba/comparar/${x.H.id}-${x.A.id}">Comparar</a></div>`
         : x.state === 'pre' ? '<div class="sub">Sin datos suficientes para predecir.</div>' : ''}
     </article>`;
   };
@@ -91,10 +91,10 @@ async function renderNbaMatchday(league) {
   app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: 'Partidos y predicciones', logo: league.logo,
     sub: `NBA · próximos ${NBA_DAYS_AHEAD} días · ${list.length} partidos` }) +
     (list.length ? `${withPred.length ? `<div class="grid2">
-      <div class="card"><div class="card-head"><div><h2>🏆 Favoritos más claros</h2><div class="sub">Probabilidad de victoria del favorito</div></div></div>
+      <div class="card"><div class="card-head"><div><h2>Favoritos más claros</h2><div class="sub">Probabilidad de victoria del favorito</div></div></div>
         ${hbars(favs.map(({ x, fav, p }) => ({ label: name(fav), sub: `${fav === x.H ? 'vs' : '@'} ${ab(fav === x.H ? x.A : x.H)}`, img: teamLogo(fav.team || {}), value: p * 100, display: pctTxt(p),
           href: `#/nba/equipo/${fav.id}`, tip: `${name(x.A)} @ ${name(x.H)}|${fmt(x.pa, 0)}–${fmt(x.ph, 0)} esperado|${x.date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}` })), { max: 100 })}</div>
-      <div class="card"><div class="card-head"><div><h2>🔥 Partidos con más puntos esperados</h2><div class="sub">Suma de los puntos esperados de ambos equipos</div></div></div>
+      <div class="card"><div class="card-head"><div><h2>Partidos con más puntos esperados</h2><div class="sub">Suma de los puntos esperados de ambos equipos</div></div></div>
         ${hbars(totals.map((x) => ({ label: `${ab(x.A)} @ ${ab(x.H)}`, value: x.ph + x.pa, display: fmt(x.ph + x.pa, 1),
           tip: `${name(x.A)} @ ${name(x.H)}|${fmt(x.pa, 1)} – ${fmt(x.ph, 1)}` })))}</div>
     </div>` : ''}

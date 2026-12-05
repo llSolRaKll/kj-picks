@@ -58,11 +58,11 @@ function bindMoreButton(onToggle) {
 
 // Configuración de cada estadística que se puede predecir
 const NBA_PRED_STATS = {
-  PTS: { name: 'Puntos', icon: '🏀', unit: 'pts', long: 'puntos', prev: 'previstos', leader: 'offensive.avgPoints', mins: [20, 22, 25, 28],
+  PTS: { name: 'Puntos', icon: '', unit: 'pts', long: 'puntos', prev: 'previstos', leader: 'offensive.avgPoints', mins: [20, 22, 25, 28],
     rivalW: 0.6, sigmaMin: 2.5, cv: [0.22, 0.32] },
-  REB: { name: 'Rebotes', icon: '💪', unit: 'reb', long: 'rebotes', prev: 'previstos', leader: 'general.avgRebounds', mins: [8, 9, 10, 12],
+  REB: { name: 'Rebotes', icon: '', unit: 'reb', long: 'rebotes', prev: 'previstos', leader: 'general.avgRebounds', mins: [8, 9, 10, 12],
     rivalW: 0, sigmaMin: 1.2, cv: [0.25, 0.38] },
-  AST: { name: 'Asistencias', icon: '🎯', unit: 'ast', long: 'asistencias', prev: 'previstas', leader: 'offensive.avgAssists', mins: [6, 7, 8, 10],
+  AST: { name: 'Asistencias', icon: '', unit: 'ast', long: 'asistencias', prev: 'previstas', leader: 'offensive.avgAssists', mins: [6, 7, 8, 10],
     rivalW: 0.35, sigmaMin: 1.0, cv: [0.28, 0.4] },
 };
 
@@ -172,7 +172,7 @@ async function playerNbaPrediction(league, a) {
   const when = r.live ? 'En juego' : r.nextDate.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }) + ' · ' + r.nextDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const tile = (icon, name, prev, s, unit) => {
     const diff = s.pred - s.season;
-    return `<div class="kpi has-spot">${SPOT}<span>${icon} ${esc(name)} ${prev}</span><b>${cu(s.pred, 1)}</b>
+    return `<div class="kpi has-spot">${SPOT}<span>${esc(name)} ${prev}</span><b>${cu(s.pred, 1)}</b>
       <small><span class="${diff >= 0 ? 'up-t' : 'down-t'}">${diff >= 0 ? '▲' : '▼'} ${fmt(Math.abs(diff), 1)}</span> vs media ${fmt(s.season, 1)}${s.conf ? ' · confianza ' + s.conf.toLowerCase() : ''}</small>
       <small>Rango <span class="pp-p">${fmt(s.low, 0)}–${fmt(s.high, 0)}</span>${s.pOverAvg != null ? ` · supera su media: <span class="pp-p">${fmt(s.pOverAvg * 100, 0)}%</span>` : ''}</small></div>`;
   };
@@ -180,10 +180,10 @@ async function playerNbaPrediction(league, a) {
   const sum = { pred: P.pred + R.pred + A.pred, season: P.season + R.season + A.season };
   const sig = Math.sqrt(P.sigma ** 2 + R.sigma ** 2 + A.sigma ** 2);
   Object.assign(sum, { low: Math.max(0, sum.pred - 0.84 * sig), high: sum.pred + 0.84 * sig, pOverAvg: 1 - normCdf((sum.season - sum.pred) / sig) });
-  return `<div class="card pp-card"><div class="card-head"><div><h2>🔮 Predicción para el próximo partido</h2>
+  return `<div class="card pp-card"><div class="card-head"><div><h2>Predicción para el próximo partido</h2>
       <div class="sub">${r.home ? 'vs' : '@'} <b>${esc(r.opp.name || '')}</b>${r.opp.record ? ` (${esc(r.opp.record)})` : ''} · ${esc(when)}</div></div>
       <a class="more-btn" href="#/nba/predicciones">Ver todas las predicciones</a></div>
-    <div class="kpis">${tile('🏀', 'Puntos', 'previstos', P)}${tile('💪', 'Rebotes', 'previstos', R)}${tile('🎯', 'Asistencias', 'previstas', A)}${tile('➕', 'P+R+A', 'previstos', sum)}</div>
+    <div class="kpis">${tile('', 'Puntos', 'previstos', P)}${tile('', 'Rebotes', 'previstos', R)}${tile('', 'Asistencias', 'previstas', A)}${tile('', 'P+R+A', 'previstos', sum)}</div>
     <p class="note">ⓘ Algoritmo KJ Picks: media ponderada de la temporada y la forma reciente, ajustada por la defensa del rival, casa/fuera, minutos, descanso e historial contra el rival. El rango cubre ~60% de los escenarios.</p></div>`;
 }
 
@@ -236,13 +236,13 @@ async function renderPredictions(league) {
 
     app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: `Predicción de ${S.long}`, logo: league.logo,
       sub: `Jugadores que promedian ${state.min}+ ${S.long} · estimación para su próximo partido`,
-      controls: field('Estadística', `<div class="seg stat-seg" id="pstat">${keys.map((k) => `<button type="button" data-k="${k}" class="${k === state.stat ? 'on' : ''}">${NBA_PRED_STATS[k].icon} ${NBA_PRED_STATS[k].name}</button>`).join('')}</div>`) +
+      controls: field('Estadística', `<div class="seg stat-seg" id="pstat">${keys.map((k) => `<button type="button" data-k="${k}" class="${k === state.stat ? 'on' : ''}">${NBA_PRED_STATS[k].name}</button>`).join('')}</div>`) +
         field('Promedio mínimo', `<select id="pmin">${S.mins.map((v) => `<option value="${v}" ${v === state.min ? 'selected' : ''}>${v}+ ${S.long}</option>`).join('')}</select>`) +
         field('Ordenar por', `<select id="psort"><option value="pred" ${state.sort === 'pred' ? 'selected' : ''}>${S.name} ${S.prev}</option><option value="diff" ${state.sort === 'diff' ? 'selected' : ''}>Mayor subida vs su media</option><option value="date" ${state.sort === 'date' ? 'selected' : ''}>Fecha del partido</option></select>`) }) +
-      `<div class="card"><div class="card-head"><div><h2>${S.icon} ${S.name} ${S.prev} en el próximo partido</h2><div class="sub">${list.length} jugadores · pasa el ratón para ver el rango y el rival</div></div>
+      `<div class="card"><div class="card-head"><div><h2>${S.name} ${S.prev} en el próximo partido</h2><div class="sub">${list.length} jugadores · pasa el ratón para ver el rango y el rival</div></div>
         <div class="legend"><span><i style="background:var(--accent)"></i>Predicción</span></div></div>
         ${list.length ? hbars(list.slice(0, state.all ? list.length : PRED_TOP).map((r) => ({ label: r.p.name, sub: `${r.home ? 'vs' : '@'} ${r.opp.abbr}`, img: r.p.img, face: true, value: r.pred, display: fmt(r.pred, 1),
-          href: `#/nba/jugador/${r.p.id}`, tip: `${r.p.name} · ${r.p.team}|Predicción: ${fmt(r.pred, 1)} ${S.unit} (rango ${fmt(r.low, 0)}–${fmt(r.high, 0)})|Media temporada: ${fmt(r.season, 1)} · ${r.home ? 'vs' : '@'} ${r.opp.name}|${dateTxt(r)}` }))) : '<div class="empty">Ningún jugador cumple ese mínimo.</div>'}
+          href: `#/nba/jugador/${r.p.id}`, tip: `${r.p.name} · ${r.p.team}|Predicción: ${fmt(r.pred, 1)} ${S.unit} (rango ${fmt(r.low, 0)}–${fmt(r.high, 0)})|Media temporada: ${fmt(r.season, 1)} · ${r.home ? 'vs' : '@'} ${r.opp.name}|${dateTxt(r)}` }))) : '<div class="empty">Ningún jugador cumple ese mínimo</div>'}
         ${moreButton(list.length, state.all)}
       </div>
       <div class="pred-grid">${list.map((r) => {

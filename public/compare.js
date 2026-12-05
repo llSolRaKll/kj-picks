@@ -1,4 +1,4 @@
-/* KJ Picks – ⚔️ Comparador de equipos (NBA y fútbol)
+/* KJ Picks – Comparador de equipos (NBA y fútbol)
  * Elige dos equipos: predicción del partido entre ellos, estadísticas cara a cara, forma y enfrentamientos de la temporada.
  * Ruta: #/{liga}/comparar/{idLocal}-{idVisitante}
  */
@@ -15,7 +15,7 @@ async function renderCompare(league, ids) {
   const go = (h, a) => { location.hash = `#/${league.slug}/comparar/${h}-${a}`; };
   const sel = (id, cur, other) => `<select id="${id}">${teams.map((t) => `<option value="${t.id}" ${t.id === cur ? 'selected' : ''} ${t.id === other ? 'disabled' : ''}>${esc(t.displayName)}</option>`).join('')}</select>`;
 
-  app.innerHTML = pageHead({ eyebrow: league.name, title: '⚔️ Comparar equipos', logo: league.logo, sub: 'Predicción del partido, estadísticas cara a cara y forma reciente',
+  app.innerHTML = pageHead({ eyebrow: league.name, title: 'Comparar equipos', logo: league.logo, sub: 'Predicción del partido, estadísticas cara a cara y forma reciente',
     controls: field('Local', sel('cmpH', hId, aId)) + `<button type="button" class="more-btn cmp-swap" id="cmpSwap" title="Intercambiar local y visitante">⇄</button>` + field('Visitante', sel('cmpA', aId, hId)) }) +
     '<div id="cmpBody"><div class="sk" style="height:260px"></div><div class="sk" style="height:420px;margin-top:18px"></div></div>';
   document.getElementById('cmpH').onchange = (e) => go(e.target.value, aId);
@@ -87,13 +87,13 @@ async function renderCompare(league, ids) {
 
   const toForm = (g) => g.slice(-5).map((x) => ({ res: x.res, date: x.date, home: x.home, opp: x.opp, score: `${x.gf}-${x.ga}` }));
   const h2h = gh.filter((x) => x.oppAbbr === A.abbreviation);
-  body.innerHTML = `${pred ? `<div class="card mp-card"><div class="card-head"><div><h2>🔮 Si jugaran hoy</h2><div class="sub">${esc(H.displayName)} en casa · algoritmo KJ Picks</div></div></div>${pred}</div>` : ''}
-    <div class="card"><div class="card-head"><div><h2>📊 Cara a cara</h2><div class="sub">Temporada actual · el mejor de cada fila va resaltado</div></div></div>
+  body.innerHTML = `${pred ? `<div class="card mp-card"><div class="card-head"><div><h2>Si jugaran hoy</h2><div class="sub">${esc(H.displayName)} en casa · algoritmo KJ Picks</div></div></div>${pred}</div>` : ''}
+    <div class="card"><div class="card-head"><div><h2>Cara a cara</h2><div class="sub">Temporada actual · el mejor de cada fila va resaltado</div></div></div>
       <div class="duel-head"><span><img src="${esc(teamLogo(H))}" alt="" ${imgFallback}>${esc(nm(H))}</span><span>${esc(nm(A))}<img src="${esc(teamLogo(A))}" alt="" ${imgFallback}></span></div>
       ${duel}
       <div class="duel-form"><div>${formBadges(toForm(gh))}</div><span class="dk">Últimos 5</span><div>${formBadges(toForm(ga))}</div></div>
     </div>
-    <div class="card"><div class="card-head"><div><h2>🤝 Enfrentamientos esta temporada</h2></div></div>
+    <div class="card"><div class="card-head"><div><h2>Enfrentamientos esta temporada</h2></div></div>
       ${h2h.length ? `<div class="last-games">${h2h.map((x) => `<div class="lg ${x.res}"><span class="badge ${x.res}">${RES_ES[x.res][0]}</span><b>${x.gf}-${x.ga}</b><span>${x.home ? 'vs' : '@'} ${esc(A.abbreviation)}</span><small>${fDate(x.date)}</small></div>`).join('')}</div>`
-        : '<div class="empty">Todavía no se han enfrentado esta temporada.</div>'}</div>`;
+        : '<div class="empty">Todavía no se han enfrentado esta temporada</div>'}</div>`;
 }

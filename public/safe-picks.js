@@ -1,4 +1,4 @@
-/* KJ Picks – 🎯 PICKS DE ALTA PROBABILIDAD (NBA) y EFECTO DE LAS BAJAS
+/* KJ Picks – PICKS DE ALTA PROBABILIDAD (NBA) y EFECTO DE LAS BAJAS
  *
  * 1. Para cada jugador con partido hoy o mañana se busca la línea más alta ("más de X,5") que cumple a la vez:
  *      · Modelo:     P(estadística > línea) ≥ 85% con una normal(predicción, desviación de sus últimos 15 partidos)
@@ -23,11 +23,11 @@
  *      · Registro: los picks mostrados se guardan en este navegador y se resuelven solos con el resultado real.
  */
 const SP_STATS = {
-  PTS: { name: 'Puntos', short: 'puntos', icon: '🏀', minLine: 9.5, sigMin: 2.5, v: (x) => x.PTS ?? 0, avg: 'pts' },
-  REB: { name: 'Rebotes', short: 'rebotes', icon: '💪', minLine: 3.5, sigMin: 1.2, v: (x) => x.REB ?? 0, avg: 'reb' },
-  AST: { name: 'Asistencias', short: 'asistencias', icon: '🎯', minLine: 2.5, sigMin: 1.0, v: (x) => x.AST ?? 0, avg: 'ast' },
-  '3PT': { name: 'Triples', short: 'triples', icon: '👌', minLine: 0.5, sigMin: 0.8, v: (x) => x['3PTM'] ?? 0, avg: 'tpm' },
-  PRA: { name: 'P+R+A', short: 'P+R+A', icon: '➕', minLine: 14.5, sigMin: 3.5, v: (x) => (x.PTS ?? 0) + (x.REB ?? 0) + (x.AST ?? 0), avg: 'pra' },
+  PTS: { name: 'Puntos', short: 'puntos', icon: '', minLine: 9.5, sigMin: 2.5, v: (x) => x.PTS ?? 0, avg: 'pts' },
+  REB: { name: 'Rebotes', short: 'rebotes', icon: '', minLine: 3.5, sigMin: 1.2, v: (x) => x.REB ?? 0, avg: 'reb' },
+  AST: { name: 'Asistencias', short: 'asistencias', icon: '', minLine: 2.5, sigMin: 1.0, v: (x) => x.AST ?? 0, avg: 'ast' },
+  '3PT': { name: 'Triples', short: 'triples', icon: '', minLine: 0.5, sigMin: 0.8, v: (x) => x['3PTM'] ?? 0, avg: 'tpm' },
+  PRA: { name: 'P+R+A', short: 'P+R+A', icon: '', minLine: 14.5, sigMin: 3.5, v: (x) => (x.PTS ?? 0) + (x.REB ?? 0) + (x.AST ?? 0), avg: 'pra' },
 };
 const SP_TARGET = 0.9, SP_FLOOR = 0.85, SP_WINDOW = 15, SP_MIN_MIN = 24, SP_MAX_RATIO = 0.7;
 const SP_STORE = 'kjp-picks-v1';
@@ -262,9 +262,9 @@ async function renderSafePicks(league) {
     const byStar = new Map();
     for (const im of impacts) { if (!byStar.has(im.s.id)) byStar.set(im.s.id, []); byStar.get(im.s.id).push(im); }
 
-    app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: '🎯 Picks de alta probabilidad', logo: league.logo,
+    app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: 'Picks de alta probabilidad', logo: league.logo,
       sub: 'Líneas que el modelo y el historial del jugador dan como 90% o más · partidos de hoy y mañana',
-      controls: field('Estadística', `<div class="seg stat-seg" id="spstat"><button type="button" data-k="ALL" class="${state.stat === 'ALL' ? 'on' : ''}">Todas</button>${Object.entries(SP_STATS).map(([k, S]) => `<button type="button" data-k="${k}" class="${k === state.stat ? 'on' : ''}">${S.icon} ${S.name}</button>`).join('')}</div>`) +
+      controls: field('Estadística', `<div class="seg stat-seg" id="spstat"><button type="button" data-k="ALL" class="${state.stat === 'ALL' ? 'on' : ''}">Todas</button>${Object.entries(SP_STATS).map(([k, S]) => `<button type="button" data-k="${k}" class="${k === state.stat ? 'on' : ''}">${S.name}</button>`).join('')}</div>`) +
         field('Exigencia', `<select id="splevel">${SP_LEVELS.map((l) => `<option value="${l.t}" ${l.t === state.level ? 'selected' : ''}>${l.name}</option>`).join('')}</select>`) +
         field('Ordenar por', `<select id="spsort"><option value="p" ${state.sort === 'p' ? 'selected' : ''}>Probabilidad</option><option value="line" ${state.sort === 'line' ? 'selected' : ''}>Línea más alta</option><option value="date" ${state.sort === 'date' ? 'selected' : ''}>Fecha del partido</option></select>`) }) +
       `<div class="kpis">
@@ -273,7 +273,7 @@ async function renderSafePicks(league) {
         <div class="kpi has-spot" data-tip="Seguimiento real|Picks guardados en este navegador y resueltos con el resultado real">${SPOT}<span>Seguimiento real</span><b>${trHit == null ? '–' : cu(trHit * 100, 0, '%')}</b><small>${res.filter((x) => x.res === 'W').length}-${res.filter((x) => x.res === 'L').length} · ${trackList.filter((x) => x.res == null).length} pendientes</small></div>
         <div class="kpi has-spot">${SPOT}<span>Bajas importantes</span><b>${stars.length}</b><small>${doubts.length} jugador(es) en duda excluidos</small></div>
       </div>
-      <div class="card"><div class="card-head"><div><h2>🎯 Picks con ${fmt(state.level * 100, 0)}% o más</h2><div class="sub">"Más de X,5" = tiene que llegar al menos a X+1 · pasa el ratón por los datos para ver el detalle</div></div>
+      <div class="card"><div class="card-head"><div><h2>Picks con ${fmt(state.level * 100, 0)}% o más</h2><div class="sub">"Más de X,5" = tiene que llegar al menos a X+1 · pasa el ratón por los datos para ver el detalle</div></div>
         <label class="sp-toggle"><input type="checkbox" id="spone" ${state.one ? 'checked' : ''}> Solo el mejor pick de cada jugador</label></div>
         ${shown.length ? `<div class="sp-grid">${shown.map((x) => {
           const S = SP_STATS[x.key];
@@ -282,7 +282,7 @@ async function renderSafePicks(league) {
             <header><img class="face" src="${esc(x.p.img || '')}" alt="" ${imgFallback}>
               <div><a href="#/nba/jugador/${x.p.id}"><b>${esc(x.p.name)}</b></a><small>${esc(x.p.team)} ${x.home ? 'vs' : '@'} ${esc(x.opp.abbr || '')} · ${esc(dateTxt(x))}</small></div>
               <span class="sp-prob" data-tip="Probabilidad combinada|Modelo ${pct(x.pm)} · historial ${pct(x.pe)}">${pct(x.p_)}</span></header>
-            <div class="sp-line">${S.icon} Más de <b>${fmt(x.line, 1)}</b> ${esc(S.short)}</div>
+            <div class="sp-line">Más de <b>${fmt(x.line, 1)}</b> ${esc(S.short)}</div>
             <div class="sp-meter"><i style="width:${x.p_ * 100}%"></i></div>
             <div class="factors">
               ${state.one && perPlayer.get(x.p.id).n > 1 ? `<span class="factor neutral" data-tip="Más picks de este jugador|Desmarca «Solo el mejor pick» para verlos. Ojo: los picks de un mismo jugador suelen fallar a la vez.">+${perPlayer.get(x.p.id).n - 1} pick${perPlayer.get(x.p.id).n > 2 ? 's' : ''}</span>` : ''}
@@ -293,11 +293,11 @@ async function renderSafePicks(league) {
             </div></article>`;
         }).join('')}</div>` : '<div class="empty">Ahora mismo ninguna línea llega al 90% con los partidos de hoy y mañana. Vuelve más tarde: se recalcula con cada parte de lesiones.</div>'}
       </div>
-      ${legs.length >= 2 ? `<div class="card"><div class="card-head"><div><h2>🧩 Combinada sugerida</h2><div class="sub">Los picks más fiables de jugadores y partidos distintos, para que un mal partido no tumbe varios a la vez</div></div></div>
+      ${legs.length >= 2 ? `<div class="card"><div class="card-head"><div><h2>Combinada sugerida</h2><div class="sub">Los picks más fiables de jugadores y partidos distintos, para que un mal partido no tumbe varios a la vez</div></div></div>
         <div class="sp-combo">${legs.map((x, i) => `<div class="sp-leg"><span class="sp-n">${i + 1}</span><img class="face" src="${esc(x.p.img || '')}" alt="" ${imgFallback}><div><b>${esc(x.p.name)}</b><small>Más de ${fmt(x.line, 1)} ${esc(SP_STATS[x.key].short)} · ${esc(x.p.team)} ${x.home ? 'vs' : '@'} ${esc(x.opp.abbr || '')}</small></div><span class="sp-prob">${pct(x.p_)}</span></div>`).join('')}</div>
         <div class="sp-combo-p">${[2, 3, 4].filter((n) => n <= legs.length).map((n) => { const p = legs.slice(0, n).reduce((m, x) => m * x.p_, 1); return `<div><span>${n} picks (1–${n})</span><b>${pct(p)}</b></div>`; }).join('')}</div>
         <p class="note">ⓘ La probabilidad de una combinada es el producto de cada pick: por muy seguros que sean, cuantos más metas, más baja. En el backtest, cuando falla un pick de un jugador, otro pick del mismo jugador falla también el 38% de las veces; por eso aquí nunca se repite jugador ni partido.</p></div>` : ''}
-      <div class="card"><div class="card-head"><div><h2>🚑 Bajas y quién se beneficia</h2><div class="sub">Parte de lesiones oficial · cambio en puntos de sus compañeros cuando él no juega</div></div></div>
+      <div class="card"><div class="card-head"><div><h2>Bajas y quién se beneficia</h2><div class="sub">Parte de lesiones oficial · cambio en puntos de sus compañeros cuando él no juega</div></div></div>
         ${byStar.size ? `<div class="inj-grid">${[...byStar.values()].map((arr) => {
           const s = arr[0].s, info = injuries.get(s.id) || {};
           const top = arr.sort((a, b) => b.raw - a.raw).slice(0, 4);
@@ -307,16 +307,16 @@ async function renderSafePicks(league) {
               <a href="#/nba/jugador/${e.p.id}">${esc(e.p.name)}</a>
               <span>${e.real ? `${fmt(e.with, 1)} → <b>${fmt(e.without, 1)}</b> pts` : '<small>estimado</small>'}</span>
               <span class="${e.raw >= 1 ? 'up-t' : 'down-t'}">${e.raw >= 1 ? '+' : ''}${fmt((e.raw - 1) * 100, 0)}%</span></div>`).join('')}</div>`;
-        }).join('')}</div>` : '<div class="empty">No hay bajas importantes en los equipos que juegan hoy y mañana.</div>'}
+        }).join('')}</div>` : '<div class="empty">No hay bajas importantes en los equipos que juegan hoy y mañana</div>'}
       </div>
-      <div class="card"><div class="card-head"><div><h2>📈 Seguimiento de los picks</h2><div class="sub">Se guardan solos en este navegador y se marcan con el resultado real cuando termina el partido</div></div>
+      <div class="card"><div class="card-head"><div><h2>Seguimiento de los picks</h2><div class="sub">Se guardan solos en este navegador y se marcan con el resultado real cuando termina el partido</div></div>
         ${trackList.length ? '<button type="button" class="more-btn" id="spclear">Borrar historial</button>' : ''}</div>
         ${trackList.length ? `<div class="sp-track">${trackList.slice().reverse().slice(0, 30).map((x) => {
           const S = SP_STATS[x.key] || SP_STATS.PTS;
-          const st = x.res === 'W' ? ['ok', '✓'] : x.res === 'L' ? ['ko', '✗'] : x.res === 'V' ? ['vd', '–'] : ['pd', '⏳'];
+          const st = x.res === 'W' ? ['ok', '✓'] : x.res === 'L' ? ['ko', '✗'] : x.res === 'V' ? ['vd', '–'] : ['pd', '·'];
           return `<div class="sp-tr ${st[0]}"><span class="bt-ico">${st[1]}</span><b>${esc(x.name)}</b><span>más de ${fmt(x.line, 1)} ${esc(S.short)}</span>
             <small>${x.val != null ? `hizo ${fmt(x.val, 0)} · ` : ''}${x.res === 'V' ? 'no jugó · ' : ''}${fmt(x.p * 100, 0)}% · ${new Date(x.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} vs ${esc(x.opp || '')}</small></div>`;
-        }).join('')}</div>` : '<div class="empty">Aún no hay picks guardados. Vuelve después de los partidos para ver cuántos se cumplieron.</div>'}
+        }).join('')}</div>` : '<div class="empty">Aún no hay picks guardados. Vuelve después de los partidos para ver cuántos se cumplieron</div>'}
       </div>
       <div class="card method"><h2>¿Cómo se eligen?</h2>
         <ol>

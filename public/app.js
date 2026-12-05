@@ -10,15 +10,15 @@ const LEAGUES = {
   'fra.1':          { sport: 'soccer', slug: 'fra.1', name: 'Ligue 1', country: 'Francia', group: 'futbol', logo: LL(9), color: '#2fbfe0', zones: 'liga' },
   'uefa.champions': { sport: 'soccer', slug: 'uefa.champions', name: 'Champions League', country: 'Europa', group: 'futbol', logo: LL(2), color: '#2a5bd7', zones: 'ucl' },
 };
-const GROUPS = { basket: { name: 'Baloncesto', icon: '🏀' }, futbol: { name: 'Fútbol', icon: '⚽' } };
+const GROUPS = { basket: { name: 'Baloncesto', icon: '' }, futbol: { name: 'Fútbol', icon: '' } };
 const VIEWS = [
   { id: 'clasificacion', name: 'Clasificación' },
   { id: 'lideres', name: 'Líderes' },
   { id: 'equipos', name: 'Equipos' },
-  { id: 'partidos', name: '📅 Partidos' },
-  { id: 'comparar', name: '⚔️ Comparar' },
-  { id: 'predicciones', name: '🔮 Predicciones' },
-  { id: 'seguros', name: '🎯 Picks 90%', nbaOnly: true },
+  { id: 'partidos', name: 'Partidos' },
+  { id: 'comparar', name: 'Comparar' },
+  { id: 'predicciones', name: 'Predicciones' },
+  { id: 'seguros', name: 'Picks 90%', nbaOnly: true },
 ];
 const viewsFor = (league) => VIEWS.filter((v) => !(v.noUcl && league.zones === 'ucl') && !(v.soccerOnly && league.sport !== 'soccer') && !(v.nbaOnly && league.sport !== 'basketball'));
 
@@ -44,10 +44,23 @@ const POS_ONE = { Guard: 'Base/Escolta', Forward: '', Center: 'Pívot', Goalkeep
 const app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n, d = 1) => (n == null || isNaN(n) ? '–' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d }));
-// Efectos React Bits (ver fx/src/mount.tsx): número que sube animado (CountUp) y foco de luz (SpotlightCard)
-const cu = (n, d = 1, suffix = '', prefix = '') => (n == null || isNaN(n) ? '–'
-  : `<span data-fx="countup" data-to="${Number(n).toFixed(d)}" data-decimals="${d}" data-suffix="${esc(suffix)}" data-prefix="${esc(prefix)}">${prefix}${fmt(n, d)}${suffix}</span>`);
-const SPOT = '<span class="fx-spot" data-fx="spotlight" aria-hidden="true"></span>';
+// Cifras: formato fijo, sin animación de cuenta
+const cu = (n, d = 1, suffix = '', prefix = '') => (n == null || isNaN(n) ? '–' : `${prefix}${fmt(n, d)}${suffix}`);
+const SPOT = '';
+// Iconos de línea (trazos de lucide), 16 px y trazo 1,5, con el color del texto que acompañan
+const ICONS = {
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  chevron: '<path d="m9 18 6-6-6-6"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 14 4-4 4 4 5-5"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1 1.2 1.1.5 2 2 2 3.8M18 2H6v7a6 6 0 0 0 12 0z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+};
+const ico = (name) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 const statName = (k, fallback) => STAT_ES[k] || fallback || k;
 const shortName = (k) => SHORT_ES[k] || k;
 const posName = (sport, p) => (sport === 'basketball' && p === 'Forward' ? 'Alero' : sport === 'soccer' && p === 'Forward' ? 'Delantero' : POS_ONE[p] || p || '');
@@ -94,7 +107,7 @@ document.addEventListener('click', (e) => {
 
 // items: [{label, sub, img, face, value, display, href, tip}]
 function hbars(items, { pct = false, decimals = 1, unit = '', start = 1, max: fixedMax = null } = {}) {
-  if (!items.length) return '<div class="empty">Sin datos.</div>';
+  if (!items.length) return '<div class="empty">Sin datos</div>';
   const max = fixedMax || Math.max(...items.map((i) => Math.abs(i.value || 0))) || 1;
   return `<div class="hbars">${items.map((it, n) => {
     const w = (Math.abs(it.value || 0) / max) * 100;
@@ -113,7 +126,7 @@ const niceMax = (v) => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.l
 
 // Columnas partido a partido con eje, rejilla y línea de media
 function vbars(items, avg) {
-  if (!items.length) return '<div class="empty">Sin partidos.</div>';
+  if (!items.length) return '<div class="empty">Sin partidos</div>';
   const max = niceMax(Math.max(...items.map((i) => i.value), avg, 1));
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
   return `<div class="vchart">
@@ -129,8 +142,8 @@ function vbars(items, avg) {
 function renderNav(leagueKey, view, crumbs = []) {
   const league = LEAGUES[leagueKey];
   document.body.className = league?.group === 'futbol' ? 'futbol' : leagueKey === 'nba' ? 'nba' : '';
-  document.getElementById('sideNav').innerHTML = `<a class="side-link ${!league ? 'active' : ''}" href="#/"><span class="dot">⌂</span>Inicio</a>` +
-    Object.entries(GROUPS).map(([g, info]) => `<div class="side-title">${info.icon} ${info.name}</div>` +
+  document.getElementById('sideNav').innerHTML = `<a class="side-link ${!league ? 'active' : ''}" href="#/"><span class="dot">${ico('home')}</span>Inicio</a>` +
+    Object.entries(GROUPS).map(([g, info]) => `<div class="side-title">${info.name}</div>` +
       Object.entries(LEAGUES).filter(([, l]) => l.group === g).map(([k, l]) =>
         `<a class="side-link ${k === leagueKey ? 'active' : ''}" href="#/${k}/${viewsFor(l).some((v) => v.id === view) ? view : 'clasificacion'}">
           <img src="${esc(l.logo)}" alt="" ${imgFallback}>${esc(l.name)}</a>`).join('')).join('');
@@ -147,7 +160,6 @@ function setCrumbs(list) {
 }
 
 async function router() {
-  stopHeroWaves(); // libera el WebGL de la portada al cambiar de página
   clickHandlers = [];
   tooltip.classList.remove('on');
   const [leagueKey, view = 'clasificacion', id] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
@@ -172,46 +184,22 @@ window.addEventListener('hashchange', router);
 
 // Tema claro/oscuro y menú móvil
 const themeBtn = document.getElementById('themeBtn');
-const paintThemeBtn = () => { themeBtn.innerHTML = document.documentElement.dataset.theme === 'dark' ? '☀️ Modo claro' : '🌙 Modo oscuro'; };
+const paintThemeBtn = () => { themeBtn.innerHTML = document.documentElement.dataset.theme === 'dark' ? `${ico('sun')}Modo claro` : `${ico('moon')}Modo oscuro`; };
 themeBtn.onclick = () => {
   const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = t; localStorage.setItem('sz-theme', t); paintThemeBtn();
-  if (document.getElementById('heroWaves')) mountHeroWaves();
 };
 paintThemeBtn();
 document.getElementById('menuBtn').onclick = () => document.getElementById('sidebar').classList.toggle('open');
 
 function pageHead({ eyebrow, title, sub, logo, controls = '' }) {
   return `<div class="page-head"><div class="title">${logo ? `<img src="${esc(logo)}" alt="" ${imgFallback}>` : ''}<div>
-    ${eyebrow ? `<div class="eyebrow"><span data-fx="shiny">${esc(eyebrow)}</span></div>` : ''}<h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div></div>
+    ${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}<h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div></div>
     ${controls ? `<div class="controls">${controls}</div>` : ''}</div>`;
 }
 const field = (label, html) => `<div class="field"><label>${esc(label)}</label>${html}</div>`;
 
 // renderHome (portada) está en home.js
-
-/* ---------- Fondo animado de la portada (React Bits · GradientWaves, compilado en fx/) ---------- */
-let unmountWaves = null;
-function stopHeroWaves() { if (unmountWaves) { unmountWaves(); unmountWaves = null; } }
-function mountHeroWaves() {
-  const el = document.getElementById('heroWaves');
-  if (!el) return;
-  if (!window.StatZoneFX) { window.addEventListener('statzone-fx-ready', mountHeroWaves, { once: true }); return; }
-  stopHeroWaves();
-  const light = document.documentElement.dataset.theme === 'light';
-  unmountWaves = window.StatZoneFX.mountWaves(el, {
-    horizonColor: light ? '#7fd6a2' : '#0f3d24',  // verde oscuro del logo
-    waveColor: light ? '#36c46f' : '#36c46f',     // verde vivo de la flecha
-    crestColor: '#ffffff',
-    lightMode: light,
-    speed: 0.35,
-    amplitude: 2.2,
-    grain: 0.15,
-    opacity: light ? 0.75 : 0.9,
-    quality: 'medium',
-    paused: matchMedia('(prefers-reduced-motion: reduce)').matches,
-  });
-}
 
 /* ---------- Clasificación ---------- */
 const getStat = (entry, name) => {
@@ -281,7 +269,7 @@ function whenText(date) {
 function nextHtml(g) {
   if (!g) return '<span class="next-game none">Sin partidos programados</span>';
   const tip = `Próximo partido|${g.home ? 'En casa contra' : 'Fuera, en casa de'} ${g.opp}|${g.date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })} · ${g.date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}${g.venue ? '|' + g.venue : ''}`;
-  return `<span class="next-game${g.live ? ' live' : ''}" data-tip="${esc(tip)}"><span class="ng-label">${g.live ? '● En juego' : 'Próximo'}</span>
+  return `<span class="next-game${g.live ? ' live' : ''}" data-tip="${esc(tip)}"><span class="ng-label">${g.live ? '<i class="live-dot"></i>En juego' : 'Próximo'}</span>
     <span class="ng-vs">${g.home ? 'vs' : '@'}</span>${g.oppLogo ? `<img src="${esc(g.oppLogo)}" alt="" ${imgFallback}>` : ''}<b>${esc(g.oppAbbr || g.opp)}</b>
     ${g.live ? '' : `<span class="ng-when">${esc(whenText(g.date))}</span>`}</span>`;
 }
@@ -467,19 +455,19 @@ async function renderRoster(league, teamId) {
   nextGame(league, teamId).then((g) => {
     const box = document.getElementById('nextMatch');
     if (!box) return;
-    if (!g) { box.innerHTML = '<div class="empty">No hay partidos programados.</div>'; return; }
+    if (!g) { box.innerHTML = '<div class="empty">No hay partidos programados</div>'; return; }
     box.innerHTML = `<div class="nm">
       <div class="nm-team"><img src="${esc(g.home ? teamLogo(team) : g.oppLogo)}" alt="" ${imgFallback}><b>${esc(g.home ? team.abbreviation || team.displayName : g.oppAbbr || g.opp)}</b></div>
-      <div class="nm-mid">${g.live ? '<span class="nm-live">● En juego</span>' : `<span class="nm-day">${esc(whenText(g.date).split(' · ')[0])}</span><span class="nm-time">${esc(g.date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }))}</span>`}
+      <div class="nm-mid">${g.live ? '<span class="nm-live"><i class="live-dot"></i>En juego</span>' : `<span class="nm-day">${esc(whenText(g.date).split(' · ')[0])}</span><span class="nm-time">${esc(g.date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }))}</span>`}
         <small>${g.home ? 'En casa' : 'Fuera'}</small></div>
       <div class="nm-team"><img src="${esc(g.home ? g.oppLogo : teamLogo(team))}" alt="" ${imgFallback}><b>${esc(g.home ? g.oppAbbr || g.opp : team.abbreviation || team.displayName)}</b></div>
-    </div>${g.venue ? `<div class="sub nm-venue">📍 ${esc(g.venue)}</div>` : ''}
-    ${g.oppId ? `<a class="cmp-chip nm-cmp" href="#/${league.slug}/comparar/${g.home ? teamId : g.oppId}-${g.home ? g.oppId : teamId}">⚔️ Comparar con ${esc(g.oppAbbr || g.opp)}</a>` : ''}`;
-  }).catch(() => { const box = document.getElementById('nextMatch'); if (box) box.innerHTML = '<div class="empty">No se pudo cargar.</div>'; });
+    </div>${g.venue ? `<div class="sub nm-venue">${esc(g.venue)}</div>` : ''}
+    ${g.oppId ? `<a class="cmp-chip nm-cmp" href="#/${league.slug}/comparar/${g.home ? teamId : g.oppId}-${g.home ? g.oppId : teamId}">Comparar con ${esc(g.oppAbbr || g.opp)}</a>` : ''}`;
+  }).catch(() => { const box = document.getElementById('nextMatch'); if (box) box.innerHTML = '<div class="empty">No se pudo cargar</div>'; });
   teamForm(league, teamId).then((list) => {
     const box = document.getElementById('lastGames');
     if (!box) return;
-    if (!list.length) { box.innerHTML = '<div class="empty">Todavía no ha jugado partidos esta temporada.</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="empty">Todavía no ha jugado partidos esta temporada</div>'; return; }
     const w = list.filter((g) => g.res === 'W').length, l = list.filter((g) => g.res === 'L').length, dr = list.length - w - l;
     document.getElementById('formSummary').innerHTML = `<span class="chip">${w} V · ${dr ? dr + ' E · ' : ''}${l} D</span>`;
     box.innerHTML = list.map((g) => `<div class="lg ${g.res}">
@@ -488,7 +476,7 @@ async function renderRoster(league, teamId) {
       <b>${esc(g.score)}</b>
       <span>${g.home ? 'vs' : '@'} ${esc(g.oppAbbr || g.opp)}</span>
       <small>${fDate(g.date)}</small></div>`).join('');
-  }).catch(() => { const box = document.getElementById('lastGames'); if (box) box.innerHTML = '<div class="empty">No se pudieron cargar los partidos.</div>'; });
+  }).catch(() => { const box = document.getElementById('lastGames'); if (box) box.innerHTML = '<div class="empty">No se pudieron cargar los partidos</div>'; });
   document.getElementById('q').oninput = (e) => {
     const q = e.target.value.toLowerCase().trim();
     document.querySelectorAll('.pgroup').forEach((sec) => {
