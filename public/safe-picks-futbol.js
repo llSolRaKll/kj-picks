@@ -44,7 +44,8 @@ function fpPicks(gh, ga, mu, target) {
   if (gh.length < 5 || ga.length < 5 || !mu) return [];
   const [lh, la] = expectedGoals(gh, ga, mu, true);
   const pm = fpModel(lh, la);
-  const rh = gh.slice(-FP_HIST), ra = ga.slice(-FP_HIST);
+  // En la Champions los partidos vienen de la liga de cada equipo: el historial usa el marcador real (raw)
+  const rh = gh.slice(-FP_HIST).map((g) => g.raw || g), ra = ga.slice(-FP_HIST).map((g) => g.raw || g);
   const out = [];
   for (const [k, M] of Object.entries(FP_MARKETS)) {
     const hits = rh.filter(M.hist[0]).length + ra.filter(M.hist[1]).length, n = rh.length + ra.length;
@@ -63,6 +64,20 @@ async function fpPast(league) {
   const res = await pool(days, 10, (d) => api(`site/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${d}`).catch(() => ({ events: [] })));
   const seen = new Set();
   return res.flatMap((r) => r?.events || []).filter((e) => e.competitions?.[0]?.status?.type?.completed && !seen.has(e.id) && seen.add(e.id));
+}
+
+// Champions: pocos partidos por equipo, así que se usa su liga (de las 5 grandes) con los goles
+// reescalados a la media de la Champions. Backtest (dic. 2026): 12 picks, 91,7% de acierto.
+const FP_DOMESTIC = ['esp.1', 'eng.1', 'ita.1', 'ger.1', 'fra.1'];
+async function fpUclHistory(teamIds, muU) {
+  const muD = Object.fromEntries(await Promise.all(FP_DOMESTIC.map(async (k) => [k, (await soccerContext(LEAGUES[k]).catch(() => null))?.leagueGA])));
+  return new Map(await pool(teamIds, 6, async (id) => {
+    let best = [], bk = null;
+    for (const k of FP_DOMESTIC) { const g = await teamMatches(LEAGUES[k], id).catch(() => []); if (g.length > best.length) { best = g; bk = k; } }
+    if (!bk || !muD[bk] || !muU) return [id, []];
+    const r = muU / muD[bk];
+    return [id, best.map((g) => ({ ...g, gf: g.gf * r, ga: g.ga * r, raw: g, dom: bk }))];
+  }));
 }
 
 const fpSave = (l) => { try { localStorage.setItem(FP_STORE, JSON.stringify(l.slice(-400))); } catch { /* sin espacio */ } };
@@ -114,7 +129,9 @@ async function renderSoccerSafePicks(league) {
   // Historial de cada equipo (una sola petición por equipo, compartida por próximos y pasados)
   const teamIds = new Set();
   for (const e of [...events, ...past]) for (const c of e.competitions[0].competitors) teamIds.add(String(c.id));
-  const hist = new Map(await pool([...teamIds], 6, async (id) => [id, await teamMatches(league, id).catch(() => [])]));
+  const isUcl = league.zones === 'ucl';
+  const hist = isUcl ? await fpUclHistory([...teamIds], mu)
+    : new Map(await pool([...teamIds], 6, async (id) => [id, await teamMatches(league, id).catch(() => [])]));
   if (location.hash !== page) return;
 
   const upcoming = events.filter((e) => e.competitions[0].status?.type?.state === 'pre').map((e) => {
@@ -188,7 +205,8 @@ async function renderSoccerSafePicks(league) {
               <span class="factor neutral" data-tip="Goles esperados|${esc(name(x.m.H))} ${fmt(x.lh, 2)} – ${fmt(x.la, 2)} ${esc(name(x.m.A))}">xG ${fmt(x.lh, 1)}–${fmt(x.la, 1)}</span>
               <span class="factor neutral" data-tip="Cuota justa|1 ÷ ${pct(x.p)}. Por debajo de esta cuota la apuesta pierde valor a la larga.">Cuota justa ${odds(x.p)}</span>
             </div></article>`).join('')}</div>`
-          : `<div class="empty">${upcoming.length ? (state.level > SP_TARGET ? 'Ningún mercado llega a este nivel de exigencia. Prueba con Normal (90%+).' : `Ningún mercado llega al 90% en los próximos partidos: el modelo y el historial no coinciden lo bastante${upcoming.some((m) => m.gh.length < 5 || m.ga.length < 5) ? ', y varios equipos aún no tienen 5 partidos en esta competición' : ''}.`) : `No hay partidos de ${esc(league.name)} en los próximos ${DAYS_AHEAD} días.`}</div>`}
+          : `<div class="empty">${upcoming.length ? (state.level > SP_TARGET ? 'Ningún mercado llega a este nivel de exigencia. Prueba con Normal (90%+).' : (() => { const cov = upcoming.filter((m) => m.gh.length >= 5 && m.ga.length >= 5).length;
+            return `Ningún mercado llega al 90% en los próximos partidos. De ${upcoming.length}, ${cov} tienen datos suficientes de los dos equipos${isUcl ? ' en su liga' : ''} y en ninguno coinciden el modelo y el historial.${cov < upcoming.length ? (isUcl ? ' El resto tiene algún equipo de fuera de las 5 grandes ligas.' : ' El resto tiene algún equipo con menos de 5 partidos.') : ''}`; })()) : `No hay partidos de ${esc(league.name)} en los próximos ${DAYS_AHEAD} días.`}</div>`}
       </div>
       ${legs.length >= 2 ? `<div class="card"><div class="card-head"><div><h2>Combinada sugerida</h2><div class="sub">El pick más fiable de partidos distintos</div></div></div>
         <div class="sp-combo">${legs.map((x, i) => `<div class="sp-leg"><span class="sp-n">${i + 1}</span><img class="face fp-crest" src="${esc(teamLogo(x.m.H.team || {}))}" alt="" ${imgFallback}><div><b>${esc(x.label)}</b><small>${esc(x.match)}</small></div><span class="sp-prob">${pct(x.p)}</span></div>`).join('')}</div>
@@ -208,7 +226,9 @@ async function renderSoccerSafePicks(league) {
         <ol>
           <li><b>Modelo:</b> goles esperados de cada equipo con su ataque, la defensa del rival y el factor casa/fuera${mu ? ` (media de la liga: ${fmt(mu, 2)} goles por equipo)` : ''}; con ellos, un modelo de Poisson da la probabilidad de cada marcador y de cada mercado.</li>
           <li><b>Historial:</b> en cuántos de los últimos ${FP_HIST} partidos de cada equipo se habría cumplido ese mercado, suavizado para que un 10 de 10 no cuente como seguro.</li>
-          <li><b>Selección:</b> el modelo y el historial tienen que pasar del ${fmt(FP_FLOOR * 100, 0)}% y su media llegar al nivel de exigencia (90%, 92% o 94%). Hacen falta al menos 5 partidos de cada equipo en esta competición.</li>
+          <li><b>Selección:</b> el modelo y el historial tienen que pasar del ${fmt(FP_FLOOR * 100, 0)}% y su media llegar al nivel de exigencia (90%, 92% o 94%). Hacen falta al menos 5 partidos de cada equipo${league.zones === 'ucl' ? ' en su liga' : ' en esta competición'}.</li>${league.zones === 'ucl' ? `
+          <li><b>Champions:</b> como cada equipo juega pocos partidos de Champions, se usa su liga (solo LaLiga, Premier, Serie A, Bundesliga y Ligue 1) con los goles ajustados a la media de la Champions. Los partidos con un equipo de otra liga no tienen picks. No mide la diferencia de nivel entre ligas.</li>` : ''}
+          <li><b>Niveles:</b> en fútbol la muestra aún es pequeña y subir el nivel no siempre mejora: en la prueba, Normal acertó 92% (125 picks), Alta 89,6% (67) y Máxima 96,7% (30). La diferencia está dentro del ruido; fíate más del seguimiento real.</li>
           <li><b>Calibración:</b> probado con 415 partidos de las 5 grandes ligas: con el nivel normal acertó un 92% (125 picks). «Marca el visitante» se quitó porque fallaba demasiado (72–75% real cuando se esperaba 90%).</li>
           <li><b>Cuota justa:</b> 1 ÷ probabilidad. Si la casa de apuestas paga menos, a la larga se pierde aunque se acierte mucho.</li>
         </ol>
