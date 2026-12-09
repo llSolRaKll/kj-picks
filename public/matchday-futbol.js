@@ -63,7 +63,7 @@ async function renderMatchday(league) {
           <i class="w" style="width:${x.m.w * 100}%" data-tip="Gana ${esc(name(H))}|${pctTxt(x.m.w)}">${x.m.w > 0.12 ? pctTxt(x.m.w) : ''}</i>
           <i class="d" style="width:${x.m.d * 100}%" data-tip="Empate|${pctTxt(x.m.d)}">${x.m.d > 0.12 ? pctTxt(x.m.d) : ''}</i>
           <i class="l" style="width:${x.m.l * 100}%" data-tip="Gana ${esc(name(A))}|${pctTxt(x.m.l)}">${x.m.l > 0.12 ? pctTxt(x.m.l) : ''}</i></div>
-        <div class="md-chips"><span data-tip="Más de 2,5 goles|${pctTxt(x.m.over)}">+2,5: <b>${pctTxt(x.m.over)}</b></span><span data-tip="Ambos marcan|${pctTxt(x.m.btts)}">Ambos marcan: <b>${pctTxt(x.m.btts)}</b></span><span data-tip="Goles esperados en total|${fmt(x.lh + x.la, 2)}">Goles: <b>${fmt(x.lh + x.la, 1)}</b></span><a class="cmp-chip" href="#/${league.slug}/comparar/${H.id}-${A.id}">⚔️ Comparar</a></div>`
+        <div class="md-chips"><span data-tip="Más de 2,5 goles|${pctTxt(x.m.over)}">+2,5: <b>${pctTxt(x.m.over)}</b></span><span data-tip="Ambos marcan|${pctTxt(x.m.btts)}">Ambos marcan: <b>${pctTxt(x.m.btts)}</b></span><span data-tip="Goles esperados en total|${fmt(x.lh + x.la, 2)}">Goles: <b>${fmt(x.lh + x.la, 1)}</b></span><a class="cmp-chip" href="#/${league.slug}/comparar/${H.id}-${A.id}">Comparar</a></div>`
         : x.state === 'pre' ? '<div class="sub">Sin datos suficientes para predecir.</div>' : ''}
     </article>`;
   };
@@ -71,11 +71,11 @@ async function renderMatchday(league) {
   app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: 'Partidos y predicciones', logo: league.logo,
     sub: `${league.name} · próximos ${DAYS_AHEAD} días · ${list.length} partidos` }) +
     (list.length ? `${withPred.length ? `<div class="grid2">
-      <div class="card"><div class="card-head"><div><h2>🏆 Favoritos más claros</h2><div class="sub">Probabilidad de victoria del favorito</div></div></div>
+      <div class="card"><div class="card-head"><div><h2>Favoritos más claros</h2><div class="sub">Probabilidad de victoria del favorito</div></div></div>
         ${hbars(favs.map(({ x, f }) => ({ label: name(f.team), sub: `${f.team === x.H ? 'vs' : '@'} ${f.team === x.H ? x.A.team?.abbreviation : x.H.team?.abbreviation}`, img: teamLogo(f.team.team || {}),
           value: f.p * 100, display: pctTxt(f.p), href: `#/${league.slug}/equipo/${f.team.id}`,
           tip: `${name(x.H)} vs ${name(x.A)}|1: ${pctTxt(x.m.w)} · X: ${pctTxt(x.m.d)} · 2: ${pctTxt(x.m.l)}|${x.date.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })}` })), { max: 100 })}</div>
-      <div class="card"><div class="card-head"><div><h2>⚽ Partidos con más goles esperados</h2><div class="sub">Suma de goles esperados (xG del modelo)</div></div></div>
+      <div class="card"><div class="card-head"><div><h2>Partidos con más goles esperados</h2><div class="sub">Suma de goles esperados (xG del modelo)</div></div></div>
         ${hbars(goals.map((x) => ({ label: `${x.H.team?.abbreviation} – ${x.A.team?.abbreviation}`, value: x.lh + x.la, display: fmt(x.lh + x.la, 2),
           tip: `${name(x.H)} vs ${name(x.A)}|Goles esperados: ${fmt(x.lh, 2)} – ${fmt(x.la, 2)}|Más de 2,5: ${pctTxt(x.m.over)} · Ambos marcan: ${pctTxt(x.m.btts)}` })), { decimals: 2 })}</div>
     </div>` : ''}

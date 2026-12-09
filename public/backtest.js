@@ -60,7 +60,7 @@ async function renderBacktest(league) {
   // Referencia: acertar siempre al local
   const homeRate = rows.filter((r) => r.actual === 'H').length / rows.length;
 
-  box.innerHTML = `<div class="card bt-card"><div class="card-head"><div><h2>🎯 ¿Acierta el modelo?</h2>
+  box.innerHTML = `<div class="card bt-card"><div class="card-head"><div><h2>¿Acierta el modelo?</h2>
       <div class="sub">${rows.length} partidos de los últimos ${BT_DAYS[league.sport]} días, predichos solo con los datos previos a cada partido</div></div></div>
     <div class="kpis">
       ${kpi(isNba ? 'Acierto del ganador' : 'Acierto 1X2', cu(rate('hit') * 100, 0, '%'), `${rows.filter((r) => r.hit).length} de ${rows.length} · siempre local: ${pct(homeRate)}`, isNba ? 'Partidos en que ganó el equipo favorito del modelo' : 'Partidos en que el resultado más probable del modelo (local, empate o visitante) fue el real')}

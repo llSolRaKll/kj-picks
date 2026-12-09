@@ -19,10 +19,10 @@ const poissonAtLeast = (lambda, k) => {
 };
 
 const SOC_PRED_STATS = {
-  SOG: { name: 'Tiros a puerta', icon: '🎯', unit: 'tiros a puerta', short: 'TaP', prev: 'previstos', rivalW: 0.5, lines: [1, 2, 3], trend: 'SHOT' },
-  SHOT: { name: 'Tiros', icon: '💥', unit: 'tiros', short: 'tiros', prev: 'previstos', rivalW: 0.4, lines: [2, 3, 4], trend: null },
-  G: { name: 'Goles', icon: '⚽', unit: 'goles', short: 'goles', prev: 'previstos', rivalW: 0.7, lines: [1, 2, 3], trend: 'SOG' },
-  A: { name: 'Asistencias', icon: '🅰️', unit: 'asistencias', short: 'asist.', prev: 'previstas', rivalW: 0.5, lines: [1, 2, 3], trend: null },
+  SOG: { name: 'Tiros a puerta', icon: '', unit: 'tiros a puerta', short: 'TaP', prev: 'previstos', rivalW: 0.5, lines: [1, 2, 3], trend: 'SHOT' },
+  SHOT: { name: 'Tiros', icon: '', unit: 'tiros', short: 'tiros', prev: 'previstos', rivalW: 0.4, lines: [2, 3, 4], trend: null },
+  G: { name: 'Goles', icon: '', unit: 'goles', short: 'goles', prev: 'previstos', rivalW: 0.7, lines: [1, 2, 3], trend: 'SOG' },
+  A: { name: 'Asistencias', icon: '', unit: 'asistencias', short: 'asist.', prev: 'previstas', rivalW: 0.5, lines: [1, 2, 3], trend: null },
 };
 const LINE_NAME = { G: { 1: 'Marca gol', 2: 'Doblete', 3: 'Hat-trick' } };
 
@@ -117,11 +117,11 @@ async function playerSoccerPrediction(league, a) {
     const s = r.stats[k];
     const ln = (x) => LINE_NAME[k]?.[x] || `${x}+`;
     const diff = s.pred - s.season;
-    return `<div class="kpi has-spot">${SPOT}<span>${S.icon} ${esc(S.name)} ${S.prev}</span><b>${cu(s.pred, 2)}</b>
+    return `<div class="kpi has-spot">${SPOT}<span>${esc(S.name)} ${S.prev}</span><b>${cu(s.pred, 2)}</b>
       <small><span class="${diff >= 0 ? 'up-t' : 'down-t'}">${diff >= 0 ? '▲' : '▼'} ${fmt(Math.abs(diff), 2)}</span> vs media ${fmt(s.season, 2)} · confianza ${s.conf.toLowerCase()}</small>
       <small>${s.probs.slice(0, 2).map((x) => `${esc(ln(x.k))}: <span class="pp-p">${pctTxt(x.p)}</span>`).join(' · ')}</small></div>`;
   }).join('');
-  return `<div class="card pp-card"><div class="card-head"><div><h2>🔮 Predicción para el próximo partido</h2>
+  return `<div class="card pp-card"><div class="card-head"><div><h2>Predicción para el próximo partido</h2>
       <div class="sub">${r.home ? 'vs' : '@'} <b>${esc(r.opp.name || '')}</b>${r.opp.rank ? ` (${r.opp.rank}º)` : ''} · ${esc(when)}</div></div>
       <a class="more-btn" href="#/${league.slug}/predicciones">Ver todas las predicciones</a></div>
     <div class="kpis">${tiles}</div>
@@ -158,7 +158,7 @@ async function predictScorer(league, p, defense, leagueGA) {
     goals: tot('G'), assists: tot('A'),
     accuracy: tot('SHOT') ? tot('SOG') / tot('SHOT') : null, conversion: tot('SOG') ? tot('G') / tot('SOG') : null,
     opp: { name: op.team?.displayName, abbr: op.team?.abbreviation, logo: teamLogo(op.team || {}), rank: od?.rank },
-    recent: games.slice(0, 10).reverse(), last5: games.slice(0, 5),
+    recent: games.slice(0, 10).reverse(), last5: games.slice(0, 5), games,
   };
 }
 
@@ -207,13 +207,13 @@ async function renderSoccerPredictions(league) {
 
     app.innerHTML = pageHead({ eyebrow: 'Algoritmo KJ Picks', title: `Predicción de ${S.unit}`, logo: league.logo,
       sub: `${league.name} · ${all.length} máximos goleadores y asistentes · estimación para su próximo partido ${league.zones === 'ucl' ? 'de Champions' : 'de liga'}`,
-      controls: field('Estadística', `<div class="seg stat-seg" id="pstat">${Object.keys(SOC_PRED_STATS).map((k) => `<button type="button" data-k="${k}" class="${k === K ? 'on' : ''}">${SOC_PRED_STATS[k].icon} ${SOC_PRED_STATS[k].name}</button>`).join('')}</div>`) +
+      controls: field('Estadística', `<div class="seg stat-seg" id="pstat">${Object.keys(SOC_PRED_STATS).map((k) => `<button type="button" data-k="${k}" class="${k === K ? 'on' : ''}">${SOC_PRED_STATS[k].name}</button>`).join('')}</div>`) +
         field('Ordenar por', `<select id="psort">
         <option value="pred" ${state.sort === 'pred' ? 'selected' : ''}>${S.name} ${S.prev}</option>
         <option value="p2" ${state.sort === 'p2' ? 'selected' : ''}>Prob. de ${lineName(S.lines[1])}</option>
         <option value="diff" ${state.sort === 'diff' ? 'selected' : ''}>Mayor subida vs su media</option>
         <option value="date" ${state.sort === 'date' ? 'selected' : ''}>Fecha del partido</option></select>`) }) +
-      `<div class="card"><div class="card-head"><div><h2>${S.icon} ${S.name} ${S.prev} en el próximo partido</h2><div class="sub">Pasa el ratón para ver las probabilidades y el rival</div></div></div>
+      `<div class="card"><div class="card-head"><div><h2>${S.name} ${S.prev} en el próximo partido</h2><div class="sub">Pasa el ratón para ver las probabilidades y el rival</div></div></div>
         ${hbars(list.slice(0, state.all ? list.length : PRED_TOP).map((r) => ({ label: r.p.name, sub: `${r.home ? 'vs' : '@'} ${r.opp.abbr}`, img: r.p.teamLogo, value: st(r).pred, display: fmt(st(r).pred, 2),
           href: `#/${league.slug}/jugador/${r.p.id}`, tip: `${r.p.name} · ${r.p.team}|Previsión: ${fmt(st(r).pred, 2)} ${S.unit} (media ${fmt(st(r).season, 2)})|${st(r).probs.map((x) => `${lineName(x.k)}: ${pctTxt(x.p)}`).join(' · ')}|${r.home ? 'vs' : '@'} ${r.opp.name} · ${dateTxt(r)}` })))}
         ${moreButton(list.length, state.all)}

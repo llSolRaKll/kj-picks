@@ -32,23 +32,23 @@ async function renderSoccerLeaders(league) {
   const pg = (p, v) => (p.matches ? v / p.matches : null);
 
   const SECTIONS = [
-    { id: 'goleadores', title: 'Máximos goleadores', icon: '⚽', unit: 'goles', short: 'goles', dec: 0, val: (p) => p.goals },
-    { id: 'asistentes', title: 'Máximos asistentes', icon: '🅰️', unit: 'asistencias', short: 'asist.', dec: 0, val: (p) => p.assists },
-    { id: 'contribucion', title: 'Goles + asistencias', icon: '🔥', unit: 'goles + asistencias', short: 'G+A', dec: 0, val: (p) => p.ga },
-    { id: 'golespp', title: 'Goles por partido', icon: '🎯', unit: 'goles por partido', short: 'goles/p', dec: 2, val: (p) => (p.matches >= minM ? pg(p, p.goals) : null), perGame: true },
-    { id: 'asistpp', title: 'Asistencias por partido', icon: '🧠', unit: 'asistencias por partido', short: 'asist./p', dec: 2, val: (p) => (p.matches >= minM ? pg(p, p.assists) : null), perGame: true },
-    { id: 'gapp', title: 'G+A por partido', icon: '📈', unit: 'goles + asistencias por partido', short: 'G+A/p', dec: 2, val: (p) => (p.matches >= minM ? pg(p, p.ga) : null), perGame: true },
+    { id: 'goleadores', title: 'Máximos goleadores', icon: '', unit: 'goles', short: 'goles', dec: 0, val: (p) => p.goals },
+    { id: 'asistentes', title: 'Máximos asistentes', icon: '', unit: 'asistencias', short: 'asist.', dec: 0, val: (p) => p.assists },
+    { id: 'contribucion', title: 'Goles + asistencias', icon: '', unit: 'goles + asistencias', short: 'G+A', dec: 0, val: (p) => p.ga },
+    { id: 'golespp', title: 'Goles por partido', icon: '', unit: 'goles por partido', short: 'goles/p', dec: 2, val: (p) => (p.matches >= minM ? pg(p, p.goals) : null), perGame: true },
+    { id: 'asistpp', title: 'Asistencias por partido', icon: '', unit: 'asistencias por partido', short: 'asist./p', dec: 2, val: (p) => (p.matches >= minM ? pg(p, p.assists) : null), perGame: true },
+    { id: 'gapp', title: 'G+A por partido', icon: '', unit: 'goles + asistencias por partido', short: 'G+A/p', dec: 2, val: (p) => (p.matches >= minM ? pg(p, p.ga) : null), perGame: true },
   ].map((s) => ({ ...s, rows: all.map((p) => ({ ...p, v: s.val(p) })).filter((p) => p.v != null && p.v > 0).sort((a, b) => b.v - a.v || (a.matches ?? 99) - (b.matches ?? 99)) }));
   const expanded = new Set();
 
   const sectionHtml = (s) => {
     const top = s.rows[0];
-    if (!top) return `<section class="card lsec" id="sec-${s.id}"><div class="card-head"><div><h2>${s.icon} ${esc(s.title)}</h2></div></div><div class="empty">Sin datos todavía.</div></section>`;
+    if (!top) return `<section class="card lsec" id="sec-${s.id}"><div class="card-head"><div><h2>${esc(s.title)}</h2></div></div><div class="empty">Sin datos todavía</div></section>`;
     const n = expanded.has(s.id) ? 25 : 10;
     const tip = (r) => `${r.name} · ${r.teamName || r.team}|${fmt(r.v, s.dec)} ${s.unit}|${r.goals} goles · ${r.assists} asistencias${r.matches ? ' · ' + r.matches + ' partidos' : ''}`;
     const items = s.rows.slice(1, n).map((r) => ({ label: r.name, sub: r.team, img: r.img, value: r.v, display: fmt(r.v, s.dec), href: `#/${league.slug}/jugador/${r.id}`, tip: tip(r) }));
     return `<section class="card lsec" id="sec-${s.id}">
-      <div class="card-head"><div><h2>${s.icon} ${esc(s.title)}</h2><div class="sub">${s.perGame ? `Mínimo ${minM} partidos · ` : ''}${esc(season)}</div></div>
+      <div class="card-head"><div><h2>${esc(s.title)}</h2><div class="sub">${s.perGame ? `Mínimo ${minM} partidos · ` : ''}${esc(season)}</div></div>
         ${s.rows.length > 10 ? `<button class="more-btn" data-sec="${s.id}" type="button">${expanded.has(s.id) ? 'Ver top 10' : 'Ver top 25'}</button>` : ''}</div>
       <a class="leader-top has-spot" href="#/${league.slug}/jugador/${top.id}">${SPOT}
         <span class="crown">1</span>
@@ -88,7 +88,7 @@ async function renderSoccerLeaders(league) {
       return { label: r.name, img: r.logo, value: asc ? Math.max(worst - r[k], 0.001) : shown, display: fmt(shown, dec) + (pct ? '%' : ''),
         href: `#/${league.slug}/equipo/${r.id}`, tip: `${r.name}|${label}: ${fmt(shown, dec)}${pct ? '%' : ''}|${r.gf} GF · ${r.gaC} GC · ${r.gp} partidos` };
     });
-    return `<div class="card-head"><div><h2>🏟️ Ranking de equipos</h2><div class="sub">${esc(label)} · ${teams.length} equipos</div></div>
+    return `<div class="card-head"><div><h2>Ranking de equipos</h2><div class="sub">${esc(label)} · ${teams.length} equipos</div></div>
       ${field('Estadística', `<select id="tsort">${TEAM_STATS.map(([kk, n]) => `<option value="${kk}" ${kk === tstate.k ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}</div>
       ${hbars(items)}`;
   };
@@ -96,7 +96,7 @@ async function renderSoccerLeaders(league) {
   const draw = () => {
     clickHandlers = [];
     app.innerHTML = pageHead({ eyebrow: season, title: 'Líderes', sub: `${league.name} · goleadores, asistentes y equipos · pulsa un jugador para ver sus partidos`, logo: league.logo }) +
-      `<nav class="sec-nav">${SECTIONS.map((s) => `<a href="javascript:void(0)" data-goto="sec-${s.id}">${s.icon} ${esc(s.title)}</a>`).join('')}${teams.length ? '<a href="javascript:void(0)" data-goto="sec-equipos">🏟️ Equipos</a>' : ''}</nav>
+      `<nav class="sec-nav">${SECTIONS.map((s) => `<a href="javascript:void(0)" data-goto="sec-${s.id}">${esc(s.title)}</a>`).join('')}${teams.length ? '<a href="javascript:void(0)" data-goto="sec-equipos">Equipos</a>' : ''}</nav>
       <div class="lgrid">${SECTIONS.map(sectionHtml).join('')}</div>
       ${teams.length ? `<section class="card" id="sec-equipos">${teamHtml()}</section>` : ''}`;
     document.querySelectorAll('[data-goto]').forEach((a) => { a.onclick = () => document.getElementById(a.dataset.goto)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });

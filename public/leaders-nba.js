@@ -1,12 +1,12 @@
 /* KJ Picks – Líderes NBA por secciones (anotadores, asistentes, reboteadores, tapones, robos, pérdidas) */
 
 const NBA_SECTIONS = [
-  { id: 'anotadores', sort: 'offensive.avgPoints', total: 'offensive.points', title: 'Máximos anotadores', icon: '🏀', unit: 'puntos', short: 'PTS' },
-  { id: 'asistentes', sort: 'offensive.avgAssists', total: 'offensive.assists', title: 'Máximos asistentes', icon: '🎯', unit: 'asistencias', short: 'AST' },
-  { id: 'reboteadores', sort: 'general.avgRebounds', total: 'general.rebounds', title: 'Máximos reboteadores', icon: '💪', unit: 'rebotes', short: 'REB' },
-  { id: 'tapones', sort: 'defensive.avgBlocks', total: 'defensive.blocks', title: 'Más tapones', icon: '🛡️', unit: 'tapones', short: 'BLK' },
-  { id: 'robos', sort: 'defensive.avgSteals', total: 'defensive.steals', title: 'Más robos', icon: '🧤', unit: 'robos', short: 'STL' },
-  { id: 'perdidas', sort: 'offensive.avgTurnovers', total: 'offensive.turnovers', title: 'Más pérdidas de balón', icon: '⚠️', unit: 'pérdidas', short: 'TO', negative: true },
+  { id: 'anotadores', sort: 'offensive.avgPoints', total: 'offensive.points', title: 'Máximos anotadores', icon: '', unit: 'puntos', short: 'PTS' },
+  { id: 'asistentes', sort: 'offensive.avgAssists', total: 'offensive.assists', title: 'Máximos asistentes', icon: '', unit: 'asistencias', short: 'AST' },
+  { id: 'reboteadores', sort: 'general.avgRebounds', total: 'general.rebounds', title: 'Máximos reboteadores', icon: '', unit: 'rebotes', short: 'REB' },
+  { id: 'tapones', sort: 'defensive.avgBlocks', total: 'defensive.blocks', title: 'Más tapones', icon: '', unit: 'tapones', short: 'BLK' },
+  { id: 'robos', sort: 'defensive.avgSteals', total: 'defensive.steals', title: 'Más robos', icon: '', unit: 'robos', short: 'STL' },
+  { id: 'perdidas', sort: 'offensive.avgTurnovers', total: 'offensive.turnovers', title: 'Más pérdidas de balón', icon: '', unit: 'pérdidas', short: 'TO', negative: true },
 ];
 
 // Lee un valor "categoria.nombre" de un atleta de la respuesta byathlete
@@ -39,7 +39,7 @@ async function renderNbaLeaders(league) {
     // El 1º va destacado arriba; las barras empiezan en el puesto 2 con la escala del líder
     const bars = hbars(items, { start: 2, max: top.avg });
     return `<section class="card lsec ${s.negative ? 'neg-stat' : ''}" id="sec-${s.id}">
-      <div class="card-head"><div><h2>${s.icon} ${esc(s.title)}</h2><div class="sub">${esc(s.unit[0].toUpperCase() + s.unit.slice(1))} por partido · ${esc(season)}</div></div>
+      <div class="card-head"><div><h2>${esc(s.title)}</h2><div class="sub">${esc(s.unit[0].toUpperCase() + s.unit.slice(1))} por partido · ${esc(season)}</div></div>
         <button class="more-btn" data-sec="${s.id}" type="button">${expanded.has(s.id) ? 'Ver top 10' : 'Ver top 25'}</button></div>
       <a class="leader-top has-spot" href="#/nba/jugador/${top.id}">${SPOT}
         <span class="crown">1</span>
@@ -54,7 +54,7 @@ async function renderNbaLeaders(league) {
   const draw = () => {
     clickHandlers = [];
     app.innerHTML = pageHead({ eyebrow: season, title: 'Líderes', sub: 'NBA · medias por partido de jugadores cualificados · pulsa un jugador para ver sus partidos', logo: league.logo }) +
-      `<nav class="sec-nav">${NBA_SECTIONS.map((s) => `<a href="javascript:void(0)" data-goto="sec-${s.id}">${s.icon} ${esc(s.title)}</a>`).join('')}<a href="javascript:void(0)" data-goto="sec-otras">📋 Otras estadísticas</a></nav>
+      `<nav class="sec-nav">${NBA_SECTIONS.map((s) => `<a href="javascript:void(0)" data-goto="sec-${s.id}">${esc(s.title)}</a>`).join('')}<a href="javascript:void(0)" data-goto="sec-otras">Otras estadísticas</a></nav>
       <div class="lgrid">${NBA_SECTIONS.map((s, i) => sectionHtml(s, data[i])).join('')}</div>
       <section class="card" id="sec-otras"><div id="otherStats"></div></section>`;
     document.querySelectorAll('[data-goto]').forEach((a) => { a.onclick = () => document.getElementById(a.dataset.goto)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -76,7 +76,7 @@ async function renderNbaLeaders(league) {
     const box = document.getElementById('otherStats');
     if (!box) return;
     const label = others.find((o) => o[0] === ostate.sort)[1];
-    box.innerHTML = `<div class="card-head"><div><h2>📋 Otras estadísticas</h2><div class="sub">Top 25 · ${esc(label)}</div></div>
+    box.innerHTML = `<div class="card-head"><div><h2>Otras estadísticas</h2><div class="sub">Top 25 · ${esc(label)}</div></div>
       ${field('Estadística', `<select id="osort">${others.map(([k, n]) => `<option value="${k}" ${k === ostate.sort ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}</div>
       <div class="sk" style="height:300px"></div>`;
     document.getElementById('osort').onchange = (e) => { ostate.sort = e.target.value; drawOther(); };
