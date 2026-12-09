@@ -44,7 +44,7 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - **Calibrado** con 415 partidos de las 5 grandes ligas: con el nivel normal acertó un 92% (125 picks). «Marca el visitante» se descartó porque solo acertaba un 72–75% cuando se esperaba un 90%.
 - **Champions:** como cada equipo juega pocos partidos de Champions, usa el historial de su liga (5 grandes) con los goles ajustados a la media de la Champions (backtest: 12 picks, 91,7%). Los partidos con equipos de otras ligas no tienen picks.
 - **Picks de jugadores:** para los máximos goleadores y asistentes, al menos 1 tiro, al menos 1 tiro a puerta o 3 tiros o más, con la predicción de tiros y sus últimos 10 partidos. Backtest con 130 jugadores de las 5 grandes ligas: 91% (normal), 93,5% (alta) y 94,6% (máxima). «2 tiros o más» se descartó (82% real). Se resuelven con su registro partido a partido.
-- **Niveles:** en fútbol la muestra aún es pequeña y Alta (92%+) no mejoró a Normal en la prueba (89,6% en 67 picks frente a 92% en 125); la página lo indica.
+- **Calibración con la temporada 2025-26:** con 1.043 partidos de las 5 grandes ligas, la media de modelo e historial resultó optimista (prometía 92,7%, acertaba 85,8%). La probabilidad se corrige con una regresión sobre esos datos (0,102 + 0,846 × media); con ella, los picks de 90%+ acertaron un 94% (85 picks). En los mercados de partido subir la exigencia no mejoraba, así que la exigencia solo cambia los picks de jugador.
 - **Cuota justa** (1 ÷ probabilidad) en cada pick, backtest de los últimos 60 días con acierto por mercado, combinada sugerida con partidos distintos y seguimiento real en el navegador (se resuelve con el marcador final).
 
 ### Clasificación
