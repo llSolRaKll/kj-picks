@@ -37,6 +37,12 @@ Los datos se actualizan solos: un pequeño servidor en Node.js los obtiene de la
 - **🧩 Combinada sugerida:** los picks más fiables de jugadores y partidos distintos (2, 3 o 4) con su probabilidad conjunta. Por defecto se ve solo el mejor pick de cada jugador, porque en el backtest los picks de un mismo jugador fallan juntos (si falla uno, el otro falla el 38% de las veces).
 - **Nivel de exigencia:** Normal (90%+), Alta (92%+) o Máxima (94%+). En el backtest el acierto sube de ~92% a ~93,5% y ~94-95%, a cambio de menos picks.
 - Excluye a jugadores de baja o en duda (Day-To-Day) y avisa de que combinar picks multiplica el riesgo.
+- Si hoy y mañana no quedan partidos por jugar (parones, jornada ya empezada), busca la siguiente jornada en los 7 días siguientes.
+
+### 🎯 Picks 90% (fútbol)
+- Para cada partido de los próximos 10 días, los mercados que el **modelo de Poisson** y el **historial de los dos equipos** (últimos 15 partidos) dan como 90% o más: doble oportunidad (1X, X2), sin empate, más de 1,5 goles, menos de 3,5 / 4,5 goles y marca el local.
+- **Calibrado** con 415 partidos de las 5 grandes ligas: con el nivel normal acertó un 92% (125 picks). «Marca el visitante» se descartó porque solo acertaba un 72–75% cuando se esperaba un 90%.
+- **Cuota justa** (1 ÷ probabilidad) en cada pick, backtest de los últimos 60 días con acierto por mercado, combinada sugerida con partidos distintos y seguimiento real en el navegador (se resuelve con el marcador final).
 
 ### Clasificación
 - Tabla de cada liga con zonas (playoffs y play-in, Champions, Europa League, descenso).
@@ -138,6 +144,7 @@ kj-picks/
 │   ├── projection.js      # Proyección de final de temporada (Monte Carlo)
 │   ├── backtest.js        # ¿Acierta el modelo? Comprobación con partidos ya jugados
 │   ├── safe-picks.js      # 🎯 Picks 90%, efecto de las bajas y seguimiento
+│   ├── safe-picks-futbol.js # 🎯 Picks 90% de fútbol (mercados por partido)
 │   ├── compare.js         # Comparador de equipos
 │   ├── search.js          # Buscador global de jugadores y equipos
 │   ├── styles.css · home.css · more.css

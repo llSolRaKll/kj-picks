@@ -18,7 +18,7 @@ const VIEWS = [
   { id: 'partidos', name: 'Partidos' },
   { id: 'comparar', name: 'Comparar' },
   { id: 'predicciones', name: 'Predicciones' },
-  { id: 'seguros', name: 'Picks 90%', nbaOnly: true },
+  { id: 'seguros', name: 'Picks 90%' },
 ];
 const viewsFor = (league) => VIEWS.filter((v) => !(v.noUcl && league.zones === 'ucl') && !(v.soccerOnly && league.sport !== 'soccer') && !(v.nbaOnly && league.sport !== 'basketball'));
 
@@ -143,16 +143,19 @@ function vbars(items, avg) {
 function renderNav(leagueKey, view, crumbs = []) {
   const league = LEAGUES[leagueKey];
   document.body.className = league?.group === 'futbol' ? 'futbol' : leagueKey === 'nba' ? 'nba' : '';
-  document.getElementById('sideNav').innerHTML = `<a class="side-link ${!league ? 'active' : ''}" href="#/"><span class="dot">${ico('home')}</span>Inicio</a>` +
+  document.getElementById('sideNav').innerHTML = `<a class="side-link ${!league ? 'active' : ''}" href="#/"${!league ? ' aria-current="page"' : ''}><span class="dot">${ico('home')}</span>Inicio</a>` +
     Object.entries(GROUPS).map(([g, info]) => `<div class="side-title">${info.name}</div>` +
       Object.entries(LEAGUES).filter(([, l]) => l.group === g).map(([k, l]) =>
-        `<a class="side-link ${k === leagueKey ? 'active' : ''}" href="#/${k}/${viewsFor(l).some((v) => v.id === view) ? view : 'clasificacion'}">
+        `<a class="side-link ${k === leagueKey ? 'active' : ''}"${k === leagueKey ? ' aria-current="true"' : ''} href="#/${k}/${viewsFor(l).some((v) => v.id === view) ? view : 'clasificacion'}">
           <img src="${esc(l.logo)}" alt="" ${imgFallback}>${esc(l.name)}</a>`).join('')).join('');
   const viewActive = ['equipo', 'jugador'].includes(view) ? 'equipos' : view;
   document.getElementById('viewNav').innerHTML = league ? viewsFor(league).map((v) =>
-    `<a href="#/${leagueKey}/${v.id}" class="${v.id === viewActive ? 'active' : ''}">${v.name}</a>`).join('') : '';
+    `<a href="#/${leagueKey}/${v.id}" class="${v.id === viewActive ? 'active' : ''}"${v.id === viewActive ? ' aria-current="page"' : ''}>${v.name}</a>`).join('') : '';
   document.getElementById('viewNav').style.display = league ? '' : 'none';
   fitTabs();
+  // Título de la pestaña del navegador con la sección actual
+  const vName = VIEWS.find((v) => v.id === viewActive)?.name;
+  document.title = league ? `${vName ? vName + ' · ' : ''}${league.name} · KJ Picks` : 'KJ Picks · Estadísticas y predicciones de NBA y fútbol';
   setCrumbs(league ? [[GROUPS[league.group].name], [league.name, `#/${leagueKey}/clasificacion`], ...crumbs] : [['Inicio']]);
   document.getElementById('sidebar').classList.remove('open');
 }
@@ -178,7 +181,7 @@ async function router() {
     else if (view === 'comparar') await renderCompare(league, id);
     else if (view === 'partidos') await (league.sport === 'basketball' ? renderNbaMatchday(league) : renderMatchday(league));
     else if (view === 'predicciones') await (league.sport === 'basketball' ? renderPredictions(league) : renderSoccerPredictions(league));
-    else if (view === 'seguros' && league.sport === 'basketball') await renderSafePicks(league);
+    else if (view === 'seguros') await (league.sport === 'basketball' ? renderSafePicks(league) : renderSoccerSafePicks(league));
     else await renderStandings(league);
   } catch (e) { console.error(e); fail(e); }
 }
@@ -202,10 +205,16 @@ function fitTabs() {
     nav.classList.toggle('fade-r', over && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
     nav.classList.toggle('fade-l', over && nav.scrollLeft > 2);
   };
-  const act = nav.querySelector('.active');
-  if (act) nav.scrollLeft = Math.max(0, act.offsetLeft - (nav.clientWidth - act.offsetWidth) / 2);
-  mark();
-  if (!nav.dataset.fit) { nav.dataset.fit = '1'; nav.addEventListener('scroll', mark, { passive: true }); addEventListener('resize', mark); }
+  const center = () => {
+    const act = nav.querySelector('.active');
+    if (act) nav.scrollLeft = Math.max(0, act.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft - (nav.clientWidth - act.offsetWidth) / 2);
+    mark();
+  };
+  center();
+  // Al cargar, la fuente y el ancho final de la barra llegan después: se vuelve a centrar
+  requestAnimationFrame(center);
+  document.fonts?.ready.then(center);
+  if (!nav.dataset.fit) { nav.dataset.fit = '1'; nav.addEventListener('scroll', mark, { passive: true }); addEventListener('resize', center); }
 }
 
 function pageHead({ eyebrow, title, sub, logo, controls = '' }) {

@@ -62,7 +62,7 @@ function renderHome() {
       <div class="sec-head"><div><h2>Qué puedes hacer en KJ Picks</h2></div></div>
       <div class="feature-grid">
         ${[
-          ['target', 'Picks 90%', 'Líneas de jugador que el modelo y su historial dan como 90% o más, con seguimiento de aciertos', '#/nba/seguros'],
+          ['target', 'Picks 90%', 'Líneas de jugador de la NBA y mercados de fútbol que el modelo y el historial dan como 90% o más, con backtest y seguimiento de aciertos', '#/nba/seguros'],
           ['chart', 'Predicciones', 'Puntos, rebotes y asistencias de cada estrella NBA; tiros a puerta, tiros, goles y asistencias de los goleadores', '#/nba/predicciones'],
           ['calendar', 'Partidos', 'Probabilidad de victoria, marcador más probable, hándicap y total de cada partido de la NBA y del fútbol', '#/nba/partidos'],
           ['trophy', 'Líderes', 'Anotadores, asistentes, reboteadores, tapones, robos y pérdidas, siempre actualizados', '#/nba/lideres'],

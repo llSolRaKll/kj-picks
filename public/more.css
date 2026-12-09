@@ -190,3 +190,7 @@
 .sp-combo-p { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .sp-combo-p div { flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
 .sp-combo-p span { display: block; font-size: 12px; color: var(--text-2); } .sp-combo-p b { font-size: 24px; font-weight: 600; }
+
+/* Picks de fútbol: escudo en lugar de cara, y el mercado como titular de la tarjeta */
+.sp-card header .fp-crest, .sp-leg .fp-crest { border-radius: 8px; object-fit: contain; background: #fff; padding: 4px; }
+.sp-line .fp-mk { font-size: 20px; letter-spacing: -.015em; }
