@@ -251,6 +251,6 @@ async function homeSoccerPicks(alive) {
     if (el) el.innerHTML = `<span class="hp-pick-k">Pick 90%</span><b>${esc(r.label)}</b><span class="hp-pick-p">${pct(r.best.p)}</span>`;
   }
   const fpBox = document.getElementById('homeFp');
-  if (fpBox && found.length) fpBox.innerHTML = `<div class="hp-fp"><div class="hp-fp-head"><b>Picks 90% de fútbol</b><span class="sub">Mercados que el modelo y el historial de los dos equipos dan como 90% o más · próximos 7 días</span></div>
+  if (fpBox && found.length) fpBox.innerHTML = `<div class="hp-fp"><div class="hp-fp-head"><b>Picks 90% de fútbol</b><span class="sub">Mercados con un 90% o más de probabilidad calibrada · próximos 7 días</span></div>
     <div class="sp-combo">${found.sort((a, b) => b.best.p - a.best.p).slice(0, 6).map((r) => `<a class="sp-leg" href="#/${r.x.k}/seguros"><img class="face fp-crest" src="${esc(r.x.l.logo)}" alt="" ${imgFallback}><div><b>${esc(r.label)}</b><small>${esc(nm(r.x.H))} – ${esc(nm(r.x.A))} · ${esc(whenText(r.x.date))}</small></div><span class="sp-prob">${pct(r.best.p)}</span></a>`).join('')}</div></div>`;
 }
