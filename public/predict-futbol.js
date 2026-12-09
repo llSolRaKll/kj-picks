@@ -154,7 +154,7 @@ async function predictScorer(league, p, defense, leagueGA) {
   const tot = (k) => games.reduce((s, g) => s + (g.vals[k] ?? 0), 0);
 
   return {
-    p, stats, home, nextDate, gamesUsed: games.length,
+    p, stats, home, nextDate, ev: next.id, gamesUsed: games.length,
     goals: tot('G'), assists: tot('A'),
     accuracy: tot('SHOT') ? tot('SOG') / tot('SHOT') : null, conversion: tot('SOG') ? tot('G') / tot('SOG') : null,
     opp: { name: op.team?.displayName, abbr: op.team?.abbreviation, logo: teamLogo(op.team || {}), rank: od?.rank },

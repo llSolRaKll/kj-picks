@@ -124,6 +124,9 @@ function fpRecord(league, picks) {
   const ids = new Set(picks.map((x) => x.id));
   const kept = list.filter((x) => x.res != null || x.league !== league.slug || new Date(x.date) < now || ids.has(x.id));
   const have = new Set(kept.map((x) => x.id));
+  // Completa el partido de los picks guardados con versiones anteriores
+  const byId = new Map(picks.map((x) => [x.id, x]));
+  for (const x of kept) if (x.res == null && !x.ev && byId.get(x.id)?.ev) x.ev = byId.get(x.id).ev;
   for (const x of picks) if (!have.has(x.id)) kept.push({ id: x.id, league: league.slug, pid: x.pid, ev: x.ev, ymd: x.ymd, key: x.key, label: x.label, match: x.match, p: x.p, date: x.date.toISOString(), res: null });
   fpSave(kept);
 }
@@ -147,17 +150,26 @@ async function fpResolve(league) {
     x.score = `${h}–${a}`;
     x.res = FP_MARKETS[x.key]?.ev(h, a) ? 'W' : 'L';
   }
-  // Picks de jugador: se resuelven con su registro partido a partido
+  // Picks de jugador: con las estadísticas del jugador en el resumen del partido (en la Champions,
+  // su registro partido a partido solo trae la liga, así que no sirve para resolverlos)
   const pdue = list.filter((x) => x.res == null && x.pid && x.league === league.slug && Date.now() - new Date(x.date) > 2.5 * 3600e3);
-  for (const pid of new Set(pdue.map((x) => x.pid))) {
-    const gl = parseGamelog(await api(`web/common/v3/sports/soccer/${league.slug}/athletes/${pid}/gamelog`).catch(() => ({})));
-    for (const x of pdue.filter((y) => y.pid === pid)) {
-      const g = gl.games.find((g) => g.date && Math.abs(g.date - new Date(x.date)) < 6 * 3600e3);
+  for (const ev of new Set(pdue.map((x) => x.ev).filter(Boolean))) {
+    const s = await api(`site/site/v2/sports/soccer/${league.slug}/summary?event=${ev}`).catch(() => null);
+    const c = s?.header?.competitions?.[0];
+    if (!c) continue;
+    const post = /postponed|canceled|suspended/i.test(c.status?.type?.name || '');
+    if (!post && !c.status?.type?.completed) continue;
+    const players = (s.rosters || []).flatMap((r) => r.roster || []);
+    for (const x of pdue.filter((y) => String(y.ev) === String(ev))) {
       const M = FP_PLAYER[x.key];
-      if (g && M) { x.val = g.vals[M.key] ?? 0; x.res = x.val >= M.k ? 'W' : 'L'; }
-      else if (Date.now() - new Date(x.date) > 30 * 3600e3) x.res = 'V';
+      const pl = players.find((y) => String(y.athlete?.id) === String(x.pid));
+      const stat = (k) => +(pl?.stats?.find((y) => y.abbreviation === k)?.value ?? 0);
+      if (post || !pl || !M || !stat('APP')) { x.res = 'V'; continue; }
+      x.val = stat(M.key); x.res = x.val >= M.k ? 'W' : 'L';
     }
   }
+  // Picks antiguos sin partido guardado: se anulan pasados 4 días
+  for (const x of pdue) if (!x.ev && Date.now() - new Date(x.date) > 4 * 864e5) x.res = 'V';
   fpSave(list);
   return list;
 }
@@ -213,7 +225,7 @@ async function renderSoccerSafePicks(league) {
     for (const r of preds) {
       const pred = { SHOT: r.stats.SHOT.pred, SOG: r.stats.SOG.pred };
       for (const x of fpPlayerMarkets(pred, r.games.slice(0, 10), target)) {
-        ppicks.push({ ...x, r, pid: r.p.id, key: x.m, id: `${r.p.id}:${ymd(r.nextDate)}:${x.m}`, ymd: ymd(r.nextDate), date: r.nextDate,
+        ppicks.push({ ...x, r, pid: r.p.id, ev: r.ev, key: x.m, id: `${r.p.id}:${ymd(r.nextDate)}:${x.m}`, ymd: ymd(r.nextDate), date: r.nextDate,
           label: `${r.p.name}: ${FP_PLAYER[x.m].label.toLowerCase()}`, match: `${r.p.team} ${r.home ? 'vs' : '@'} ${r.opp.name || ''}` });
       }
       pback.push(...fpPlayerBacktest(r.games, target));
