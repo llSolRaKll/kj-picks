@@ -158,7 +158,7 @@ async function predictScorer(league, p, defense, leagueGA) {
     goals: tot('G'), assists: tot('A'),
     accuracy: tot('SHOT') ? tot('SOG') / tot('SHOT') : null, conversion: tot('SOG') ? tot('G') / tot('SOG') : null,
     opp: { name: op.team?.displayName, abbr: op.team?.abbreviation, logo: teamLogo(op.team || {}), rank: od?.rank },
-    recent: games.slice(0, 10).reverse(), last5: games.slice(0, 5),
+    recent: games.slice(0, 10).reverse(), last5: games.slice(0, 5), games,
   };
 }
 

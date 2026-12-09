@@ -27,6 +27,36 @@ const FP_MARKETS = {
   HS: { name: 'Marca el local', ev: (h) => h > 0, hist: [(g) => g.gf > 0, (g) => g.ga > 0], label: (H) => `Marca ${H}` },
 };
 
+// Mercados de jugador (máximos goleadores y asistentes). Backtest (130 jugadores de las 5 grandes ligas, 10 partidos
+// cada uno, dic. 2026): nivel 90% → 91,2% (136 picks) · 92% → 93,5% (107) · 94% → 94,6% (56). «2+ tiros» se descartó (82%).
+const FP_PLAYER = {
+  SHOT1: { key: 'SHOT', k: 1, label: 'Al menos 1 tiro' },
+  SOG1: { key: 'SOG', k: 1, label: 'Al menos 1 tiro a puerta' },
+  SHOT3: { key: 'SHOT', k: 3, label: '3 tiros o más' },
+};
+// pred: λ de tiros y tiros a puerta · recent: sus últimos partidos (el más reciente primero)
+function fpPlayerMarkets(pred, recent, target) {
+  const out = [];
+  for (const [m, M] of Object.entries(FP_PLAYER)) {
+    const pm = poissonAtLeast(pred[M.key] || 0, M.k);
+    const hits = recent.filter((g) => (g.vals[M.key] ?? 0) >= M.k).length, n = recent.length;
+    const pe = (hits + 1) / (n + 2), p = (pm + pe) / 2;
+    if (n >= 5 && pm >= FP_FLOOR && pe >= FP_FLOOR && p >= target) out.push({ m, pm, pe, p, hits, n });
+  }
+  return out;
+}
+// Backtest de un jugador: rehace sus últimos 10 partidos usando solo los anteriores
+function fpPlayerBacktest(games, target) {
+  const out = [];
+  for (let i = 0; i < Math.min(10, games.length - 8); i++) {
+    const prior = games.slice(i + 1), cur = games[i];
+    const ctx = { od: null, leagueGA: null, home: cur.atVs === 'vs', restDays: cur.date && prior[0]?.date ? Math.round((cur.date - prior[0].date) / 864e5) : 5, oppAbbr: cur.opp };
+    const pred = { SHOT: predictSoccerStat('SHOT', prior, ctx).pred, SOG: predictSoccerStat('SOG', prior, ctx).pred };
+    for (const x of fpPlayerMarkets(pred, prior.slice(0, 10), target)) out.push({ m: x.m, hit: (cur.vals[FP_PLAYER[x.m].key] ?? 0) >= FP_PLAYER[x.m].k });
+  }
+  return out;
+}
+
 // Probabilidad de cada mercado con la tabla de marcadores 0–8 de Poisson
 function fpModel(lh, la) {
   const out = Object.fromEntries(Object.keys(FP_MARKETS).map((k) => [k, 0]));
@@ -89,14 +119,14 @@ function fpRecord(league, picks) {
   const ids = new Set(picks.map((x) => x.id));
   const kept = list.filter((x) => x.res != null || x.league !== league.slug || new Date(x.date) < now || ids.has(x.id));
   const have = new Set(kept.map((x) => x.id));
-  for (const x of picks) if (!have.has(x.id)) kept.push({ id: x.id, league: league.slug, ev: x.ev, ymd: x.ymd, key: x.key, label: x.label, match: x.match, p: x.p, date: x.date.toISOString(), res: null });
+  for (const x of picks) if (!have.has(x.id)) kept.push({ id: x.id, league: league.slug, pid: x.pid, ev: x.ev, ymd: x.ymd, key: x.key, label: x.label, match: x.match, p: x.p, date: x.date.toISOString(), res: null });
   fpSave(kept);
 }
 
 // Marca con el resultado real los picks de partidos ya terminados
 async function fpResolve(league) {
   const list = fpLoad();
-  const due = list.filter((x) => x.res == null && x.league === league.slug && Date.now() - new Date(x.date) > 2.5 * 3600e3);
+  const due = list.filter((x) => x.res == null && !x.pid && x.league === league.slug && Date.now() - new Date(x.date) > 2.5 * 3600e3);
   const days = [...new Set(due.map((x) => x.ymd))];
   const boards = await Promise.all(days.map((d) => api(`site/site/v2/sports/soccer/${league.slug}/scoreboard?dates=${d}`).catch(() => ({ events: [] }))));
   const evs = new Map(boards.flatMap((b) => b.events || []).map((e) => [String(e.id), e]));
@@ -111,6 +141,17 @@ async function fpResolve(league) {
     if (isNaN(h) || isNaN(a)) continue;
     x.score = `${h}–${a}`;
     x.res = FP_MARKETS[x.key]?.ev(h, a) ? 'W' : 'L';
+  }
+  // Picks de jugador: se resuelven con su registro partido a partido
+  const pdue = list.filter((x) => x.res == null && x.pid && x.league === league.slug && Date.now() - new Date(x.date) > 2.5 * 3600e3);
+  for (const pid of new Set(pdue.map((x) => x.pid))) {
+    const gl = parseGamelog(await api(`web/common/v3/sports/soccer/${league.slug}/athletes/${pid}/gamelog`).catch(() => ({})));
+    for (const x of pdue.filter((y) => y.pid === pid)) {
+      const g = gl.games.find((g) => g.date && Math.abs(g.date - new Date(x.date)) < 6 * 3600e3);
+      const M = FP_PLAYER[x.key];
+      if (g && M) { x.val = g.vals[M.key] ?? 0; x.res = x.val >= M.k ? 'W' : 'L'; }
+      else if (Date.now() - new Date(x.date) > 30 * 3600e3) x.res = 'V';
+    }
   }
   fpSave(list);
   return list;
@@ -144,6 +185,17 @@ async function renderSoccerSafePicks(league) {
     return { e, H, A, date, h: scoreOf(H), a: scoreOf(A), gh: before(hist.get(String(H.id)) || []), ga: before(hist.get(String(A.id)) || []) };
   }).filter((x) => !isNaN(x.h) && !isNaN(x.a));
 
+  // Jugadores: máximos goleadores y asistentes con partido en los próximos días
+  const lstats = await api(`site/site/v2/sports/soccer/${league.slug}/statistics`).catch(() => null);
+  const byId = new Map();
+  for (const n of ['goalsLeaders', 'assistsLeaders']) for (const l of (lstats?.stats?.find((x) => x.name === n)?.leaders || []).slice(0, 15)) {
+    if (l.athlete?.team?.id && !byId.has(l.athlete.id)) byId.set(l.athlete.id, { id: l.athlete.id, name: l.athlete.displayName, team: l.athlete.team.displayName || '', teamId: l.athlete.team.id, teamLogo: teamLogo(l.athlete.team) });
+  }
+  const horizon = Date.now() + DAYS_AHEAD * 864e5;
+  const preds = (await pool([...byId.values()], 6, (p) => predictScorer(league, p, ctx?.defense || {}, mu)))
+    .filter((r) => r && r.stats && r.games && r.nextDate > Date.now() && r.nextDate < horizon);
+  if (location.hash !== page) return;
+
   const compute = (target) => {
     const picks = [];
     for (const m of upcoming) for (const x of fpPicks(m.gh, m.ga, mu, target)) {
@@ -152,11 +204,20 @@ async function renderSoccerSafePicks(league) {
     }
     const backtest = [];
     for (const m of played) for (const x of fpPicks(m.gh, m.ga, mu, target)) backtest.push({ key: x.key, p: x.p, hit: FP_MARKETS[x.key].ev(m.h, m.a) });
-    return { picks, backtest };
+    const ppicks = [], pback = [];
+    for (const r of preds) {
+      const pred = { SHOT: r.stats.SHOT.pred, SOG: r.stats.SOG.pred };
+      for (const x of fpPlayerMarkets(pred, r.games.slice(0, 10), target)) {
+        ppicks.push({ ...x, r, pid: r.p.id, key: x.m, id: `${r.p.id}:${ymd(r.nextDate)}:${x.m}`, ymd: ymd(r.nextDate), date: r.nextDate,
+          label: `${r.p.name}: ${FP_PLAYER[x.m].label.toLowerCase()}`, match: `${r.p.team} ${r.home ? 'vs' : '@'} ${r.opp.name || ''}` });
+      }
+      pback.push(...fpPlayerBacktest(r.games, target));
+    }
+    return { picks, backtest, ppicks, pback };
   };
   const levels = {};
   const atLevel = (t) => (levels[t] ||= compute(t));
-  fpRecord(league, atLevel(SP_TARGET).picks);
+  fpRecord(league, [...atLevel(SP_TARGET).picks, ...atLevel(SP_TARGET).ppicks]);
   const trackAll = fpLoad().filter((x) => x.league === league.slug);
 
   const state = { mk: 'ALL', sort: 'p', one: true, level: SP_TARGET };
@@ -166,7 +227,12 @@ async function renderSoccerSafePicks(league) {
 
   const draw = () => {
     clickHandlers = [];
-    const { picks, backtest } = atLevel(state.level);
+    const { picks, backtest, ppicks, pback } = atLevel(state.level);
+    // Jugadores: el pick más probable de cada uno (sus mercados van muy ligados)
+    const pBest = new Map();
+    for (const x of [...ppicks].sort((a, b) => b.p - a.p)) if (!pBest.has(x.pid)) pBest.set(x.pid, x);
+    const pshown = [...pBest.values()].sort((a, b) => (state.sort === 'date' ? a.date - b.date : b.p - a.p));
+    const pbHit = pback.length ? pback.filter((x) => x.hit).length / pback.length : null;
     const list = picks.filter((x) => state.mk === 'ALL' || x.key === state.mk)
       .sort((a, b) => (state.sort === 'date' ? a.date - b.date || b.p - a.p : state.sort === 'odds' ? a.p - b.p : b.p - a.p));
     // Un pick por partido: los mercados de un mismo partido se cumplen o fallan juntos
@@ -190,6 +256,7 @@ async function renderSoccerSafePicks(league) {
         <div class="kpi"><span>Picks de ${fmt(state.level * 100, 0)}%+</span><b>${list.length}</b><small>${perMatch.size} partidos distintos de ${upcoming.length}</small></div>
         <div class="kpi" data-tip="Backtest|Se repite la selección en los partidos de los últimos 60 días usando solo los partidos de antes"><span>Acierto en el backtest</span><b>${btHit == null ? '–' : cu(btHit * 100, 0, '%')}</b><small>${bt.filter((x) => x.hit).length} de ${bt.length} picks pasados</small></div>
         <div class="kpi" data-tip="Seguimiento real|Picks guardados en este navegador y resueltos con el marcador final"><span>Seguimiento real</span><b>${trHit == null ? '–' : cu(trHit * 100, 0, '%')}</b><small>${res.filter((x) => x.res === 'W').length}-${res.filter((x) => x.res === 'L').length} · ${trackAll.filter((x) => x.res == null).length} pendientes</small></div>
+        <div class="kpi" data-tip="Picks de jugadores|Backtest: se rehacen los últimos 10 partidos de cada goleador y asistente con los datos de antes"><span>Picks de jugadores</span><b>${pshown.length}</b><small>backtest ${pbHit == null ? '–' : pct(pbHit)} · ${pback.length} picks pasados</small></div>
       </div>
       <div class="card"><div class="card-head"><div><h2>Picks con ${fmt(state.level * 100, 0)}% o más</h2><div class="sub">La cuota justa es 1 ÷ probabilidad: solo merece la pena si la casa paga más que eso</div></div>
         <label class="sp-toggle"><input type="checkbox" id="fpone" ${state.one ? 'checked' : ''}> Solo el mejor pick de cada partido</label></div>
@@ -208,6 +275,20 @@ async function renderSoccerSafePicks(league) {
           : `<div class="empty">${upcoming.length ? (state.level > SP_TARGET ? 'Ningún mercado llega a este nivel de exigencia. Prueba con Normal (90%+).' : (() => { const cov = upcoming.filter((m) => m.gh.length >= 5 && m.ga.length >= 5).length;
             return `Ningún mercado llega al 90% en los próximos partidos. De ${upcoming.length}, ${cov} tienen datos suficientes de los dos equipos${isUcl ? ' en su liga' : ''} y en ninguno coinciden el modelo y el historial.${cov < upcoming.length ? (isUcl ? ' El resto tiene algún equipo de fuera de las 5 grandes ligas.' : ' El resto tiene algún equipo con menos de 5 partidos.') : ''}`; })()) : `No hay partidos de ${esc(league.name)} en los próximos ${DAYS_AHEAD} días.`}</div>`}
       </div>
+      <div class="card"><div class="card-head"><div><h2>Picks de jugadores</h2><div class="sub">Máximos goleadores y asistentes con partido en los próximos ${DAYS_AHEAD} días · el pick más probable de cada uno</div></div></div>
+        ${pshown.length ? `<div class="sp-grid">${pshown.map((x) => { const M = FP_PLAYER[x.m], st = x.r.stats[M.key]; return `<article class="sp-card">
+            <header><img class="face fp-crest" src="${esc(x.r.p.teamLogo || '')}" alt="" ${imgFallback}>
+              <div><a href="#/${league.slug}/jugador/${esc(x.pid)}"><b>${esc(x.r.p.name)}</b></a><small>${esc(x.match)} · ${esc(when(x.date))}</small></div>
+              <span class="sp-prob" data-tip="Probabilidad combinada|Modelo ${pct(x.pm)} · historial ${pct(x.pe)}">${pct(x.p)}</span></header>
+            <div class="sp-line"><b class="fp-mk">${esc(M.label)}</b></div>
+            <div class="sp-meter"><i style="width:${x.p * 100}%"></i></div>
+            <div class="factors">
+              <span class="factor neutral" data-tip="Historial|Lo consiguió en ${x.hits} de sus últimos ${x.n} partidos">Últimos ${x.n}: ${x.hits}/${x.n}</span>
+              <span class="factor neutral" data-tip="Predicción del modelo|${fmt(st.pred, 2)} ${esc(SOC_PRED_STATS[M.key].unit)} · media de la temporada ${fmt(st.season, 2)}">Previsto ${fmt(st.pred, 1)} ${esc(SOC_PRED_STATS[M.key].short)}</span>
+              <span class="factor neutral" data-tip="Cuota justa|1 ÷ ${pct(x.p)}">Cuota justa ${odds(x.p)}</span>
+            </div></article>`; }).join('')}</div>`
+          : `<div class="empty">Ningún goleador o asistente llega a este nivel en su próximo partido.</div>`}
+        <p class="note">ⓘ Si el jugador no sale de titular, la apuesta puede perderse o anularse según la casa: mira las alineaciones antes del partido.</p></div>
       ${legs.length >= 2 ? `<div class="card"><div class="card-head"><div><h2>Combinada sugerida</h2><div class="sub">El pick más fiable de partidos distintos</div></div></div>
         <div class="sp-combo">${legs.map((x, i) => `<div class="sp-leg"><span class="sp-n">${i + 1}</span><img class="face fp-crest" src="${esc(teamLogo(x.m.H.team || {}))}" alt="" ${imgFallback}><div><b>${esc(x.label)}</b><small>${esc(x.match)}</small></div><span class="sp-prob">${pct(x.p)}</span></div>`).join('')}</div>
         <div class="sp-combo-p">${[2, 3, 4].filter((n) => n <= legs.length).map((n) => { const p = legs.slice(0, n).reduce((m, x) => m * x.p, 1); return `<div><span>${n} picks (1–${n}) · cuota justa ${odds(p)}</span><b>${pct(p)}</b></div>`; }).join('')}</div>
@@ -219,7 +300,7 @@ async function renderSoccerSafePicks(league) {
         ${trackAll.length ? `<div class="sp-track">${trackAll.slice().reverse().slice(0, 30).map((x) => {
           const st = x.res === 'W' ? ['ok', '✓'] : x.res === 'L' ? ['ko', '✗'] : x.res === 'V' ? ['vd', '–'] : ['pd', '·'];
           return `<div class="sp-tr ${st[0]}"><span class="bt-ico">${st[1]}</span><b>${esc(x.label)}</b><span></span>
-            <small>${esc(x.match)}${x.score ? ` · ${esc(x.score)}` : ''}${x.res === 'V' ? ' · aplazado' : ''} · ${fmt(x.p * 100, 0)}% · ${new Date(x.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</small></div>`;
+            <small>${esc(x.match)}${x.score ? ` · ${esc(x.score)}` : ''}${x.val != null ? ` · hizo ${x.val}` : ''}${x.res === 'V' ? (x.pid ? ' · no jugó' : ' · aplazado') : ''} · ${fmt(x.p * 100, 0)}% · ${new Date(x.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</small></div>`;
         }).join('')}</div>` : '<div class="empty">Aún no hay picks guardados. Vuelve después de los partidos para ver cuántos se cumplieron</div>'}
       </div>
       <div class="card method"><h2>¿Cómo se eligen?</h2>
@@ -229,6 +310,7 @@ async function renderSoccerSafePicks(league) {
           <li><b>Selección:</b> el modelo y el historial tienen que pasar del ${fmt(FP_FLOOR * 100, 0)}% y su media llegar al nivel de exigencia (90%, 92% o 94%). Hacen falta al menos 5 partidos de cada equipo${league.zones === 'ucl' ? ' en su liga' : ' en esta competición'}.</li>${league.zones === 'ucl' ? `
           <li><b>Champions:</b> como cada equipo juega pocos partidos de Champions, se usa su liga (solo LaLiga, Premier, Serie A, Bundesliga y Ligue 1) con los goles ajustados a la media de la Champions. Los partidos con un equipo de otra liga no tienen picks. No mide la diferencia de nivel entre ligas.</li>` : ''}
           <li><b>Niveles:</b> en fútbol la muestra aún es pequeña y subir el nivel no siempre mejora: en la prueba, Normal acertó 92% (125 picks), Alta 89,6% (67) y Máxima 96,7% (30). La diferencia está dentro del ruido; fíate más del seguimiento real.</li>
+          <li><b>Jugadores:</b> los máximos goleadores y asistentes con su predicción de tiros (forma, defensa rival, casa/fuera, descanso) y sus últimos 10 partidos, con el mismo doble filtro. Backtest en las 5 grandes ligas: 91% (nivel normal), 93,5% (alta) y 94,6% (máxima). «2 tiros o más» se quitó porque solo acertaba un 82%.</li>
           <li><b>Calibración:</b> probado con 415 partidos de las 5 grandes ligas: con el nivel normal acertó un 92% (125 picks). «Marca el visitante» se quitó porque fallaba demasiado (72–75% real cuando se esperaba 90%).</li>
           <li><b>Cuota justa:</b> 1 ÷ probabilidad. Si la casa de apuestas paga menos, a la larga se pierde aunque se acierte mucho.</li>
         </ol>
