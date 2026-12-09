@@ -70,6 +70,11 @@ function fpModel(lh, la) {
 }
 
 // Picks de un partido: gh/ga = partidos anteriores de local y visitante
+// Calibración con la temporada 2025-26 completa (1.043 partidos de las 5 grandes ligas): la media de modelo
+// e historial era optimista (prometía 92,7% y acertaba 85,8%). Regresión lineal del acierto real sobre esa media.
+const FP_CAL = [0.102, 0.846];
+const fpCal = (raw) => FP_CAL[0] + FP_CAL[1] * raw;
+
 function fpPicks(gh, ga, mu, target) {
   if (gh.length < 5 || ga.length < 5 || !mu) return [];
   const [lh, la] = expectedGoals(gh, ga, mu, true);
@@ -80,8 +85,8 @@ function fpPicks(gh, ga, mu, target) {
   for (const [k, M] of Object.entries(FP_MARKETS)) {
     const hits = rh.filter(M.hist[0]).length + ra.filter(M.hist[1]).length, n = rh.length + ra.length;
     const pe = (hits + 1) / (n + 2);
-    const p = (pm[k] + pe) / 2;
-    if (pm[k] >= FP_FLOOR && pe >= FP_FLOOR && p >= target) out.push({ key: k, pm: pm[k], pe, p, hits, n, lh, la });
+    const raw = (pm[k] + pe) / 2, p = fpCal(raw);
+    if (pm[k] >= FP_FLOOR && pe >= FP_FLOOR && p >= target) out.push({ key: k, pm: pm[k], pe, raw, p, hits, n, lh, la });
   }
   return out;
 }
@@ -198,12 +203,12 @@ async function renderSoccerSafePicks(league) {
 
   const compute = (target) => {
     const picks = [];
-    for (const m of upcoming) for (const x of fpPicks(m.gh, m.ga, mu, target)) {
+    for (const m of upcoming) for (const x of fpPicks(m.gh, m.ga, mu, SP_TARGET)) {
       picks.push({ ...x, m, id: `${m.e.id}:${x.key}`, ev: m.e.id, ymd: ymd(m.date), date: m.date,
         label: FP_MARKETS[x.key].label(name(m.H), name(m.A)), match: `${name(m.H)} – ${name(m.A)}` });
     }
     const backtest = [];
-    for (const m of played) for (const x of fpPicks(m.gh, m.ga, mu, target)) backtest.push({ key: x.key, p: x.p, hit: FP_MARKETS[x.key].ev(m.h, m.a) });
+    for (const m of played) for (const x of fpPicks(m.gh, m.ga, mu, SP_TARGET)) backtest.push({ key: x.key, p: x.p, hit: FP_MARKETS[x.key].ev(m.h, m.a) });
     const ppicks = [], pback = [];
     for (const r of preds) {
       const pred = { SHOT: r.stats.SHOT.pred, SOG: r.stats.SOG.pred };
@@ -248,22 +253,22 @@ async function renderSoccerSafePicks(league) {
     const byMk = Object.keys(FP_MARKETS).map((k) => { const b = backtest.filter((x) => x.key === k); return { k, n: b.length, hit: b.length ? b.filter((x) => x.hit).length / b.length : null }; }).filter((x) => x.n);
 
     app.innerHTML = pageHead({ title: 'Picks de alta probabilidad', logo: league.logo,
-      sub: `Mercados que el modelo y el historial de los dos equipos dan como ${fmt(state.level * 100, 0)}% o más · ${league.name} · próximos ${DAYS_AHEAD} días`,
+      sub: `Mercados con un 90% o más de probabilidad calibrada · ${league.name} · próximos ${DAYS_AHEAD} días`,
       controls: field('Mercado', `<select id="fpmk"><option value="ALL">Todos</option>${Object.entries(FP_MARKETS).map(([k, M]) => `<option value="${k}" ${k === state.mk ? 'selected' : ''}>${M.name}</option>`).join('')}</select>`) +
-        field('Exigencia', `<select id="fplevel">${SP_LEVELS.map((l) => `<option value="${l.t}" ${l.t === state.level ? 'selected' : ''}>${l.name}</option>`).join('')}</select>`) +
+        field('Exigencia (jugadores)', `<select id="fplevel">${SP_LEVELS.map((l) => `<option value="${l.t}" ${l.t === state.level ? 'selected' : ''}>${l.name}</option>`).join('')}</select>`) +
         field('Ordenar por', `<select id="fpsort"><option value="p" ${state.sort === 'p' ? 'selected' : ''}>Probabilidad</option><option value="odds" ${state.sort === 'odds' ? 'selected' : ''}>Mejor cuota</option><option value="date" ${state.sort === 'date' ? 'selected' : ''}>Fecha del partido</option></select>`) }) +
       `<div class="kpis">
-        <div class="kpi"><span>Picks de ${fmt(state.level * 100, 0)}%+</span><b>${list.length}</b><small>${perMatch.size} partidos distintos de ${upcoming.length}</small></div>
+        <div class="kpi"><span>Picks de 90%+</span><b>${list.length}</b><small>${perMatch.size} partidos distintos de ${upcoming.length}</small></div>
         <div class="kpi" data-tip="Backtest|Se repite la selección en los partidos de los últimos 60 días usando solo los partidos de antes"><span>Acierto en el backtest</span><b>${btHit == null ? '–' : cu(btHit * 100, 0, '%')}</b><small>${bt.filter((x) => x.hit).length} de ${bt.length} picks pasados</small></div>
         <div class="kpi" data-tip="Seguimiento real|Picks guardados en este navegador y resueltos con el marcador final"><span>Seguimiento real</span><b>${trHit == null ? '–' : cu(trHit * 100, 0, '%')}</b><small>${res.filter((x) => x.res === 'W').length}-${res.filter((x) => x.res === 'L').length} · ${trackAll.filter((x) => x.res == null).length} pendientes</small></div>
         <div class="kpi" data-tip="Picks de jugadores|Backtest: se rehacen los últimos 10 partidos de cada goleador y asistente con los datos de antes"><span>Picks de jugadores</span><b>${pshown.length}</b><small>backtest ${pbHit == null ? '–' : pct(pbHit)} · ${pback.length} picks pasados</small></div>
       </div>
-      <div class="card"><div class="card-head"><div><h2>Picks con ${fmt(state.level * 100, 0)}% o más</h2><div class="sub">La cuota justa es 1 ÷ probabilidad: solo merece la pena si la casa paga más que eso</div></div>
+      <div class="card"><div class="card-head"><div><h2>Picks de partido con 90% o más</h2><div class="sub">La cuota justa es 1 ÷ probabilidad: solo merece la pena si la casa paga más que eso</div></div>
         <label class="sp-toggle"><input type="checkbox" id="fpone" ${state.one ? 'checked' : ''}> Solo el mejor pick de cada partido</label></div>
         ${shown.length ? `<div class="sp-grid">${shown.map((x) => `<article class="sp-card">
             <header><img class="face fp-crest" src="${esc(teamLogo(x.m.H.team || {}))}" alt="" ${imgFallback}>
               <div><a href="#/${league.slug}/comparar/${x.m.H.id}-${x.m.A.id}"><b>${esc(x.match)}</b></a><small>${esc(when(x.date))}</small></div>
-              <span class="sp-prob" data-tip="Probabilidad combinada|Modelo ${pct(x.pm)} · historial ${pct(x.pe)}">${pct(x.p)}</span></header>
+              <span class="sp-prob" data-tip="Probabilidad calibrada|Modelo ${pct(x.pm)} · historial ${pct(x.pe)} · media ${pct(x.raw)}, ajustada con la temporada pasada">${pct(x.p)}</span></header>
             <div class="sp-line"><b class="fp-mk">${esc(x.label)}</b></div>
             <div class="sp-meter"><i style="width:${x.p * 100}%"></i></div>
             <div class="factors">
@@ -272,7 +277,7 @@ async function renderSoccerSafePicks(league) {
               <span class="factor neutral" data-tip="Goles esperados|${esc(name(x.m.H))} ${fmt(x.lh, 2)} – ${fmt(x.la, 2)} ${esc(name(x.m.A))}">xG ${fmt(x.lh, 1)}–${fmt(x.la, 1)}</span>
               <span class="factor neutral" data-tip="Cuota justa|1 ÷ ${pct(x.p)}. Por debajo de esta cuota la apuesta pierde valor a la larga.">Cuota justa ${odds(x.p)}</span>
             </div></article>`).join('')}</div>`
-          : `<div class="empty">${upcoming.length ? (state.level > SP_TARGET ? 'Ningún mercado llega a este nivel de exigencia. Prueba con Normal (90%+).' : (() => { const cov = upcoming.filter((m) => m.gh.length >= 5 && m.ga.length >= 5).length;
+          : `<div class="empty">${upcoming.length ? ((() => { const cov = upcoming.filter((m) => m.gh.length >= 5 && m.ga.length >= 5).length;
             return `Ningún mercado llega al 90% en los próximos partidos. De ${upcoming.length}, ${cov} tienen datos suficientes de los dos equipos${isUcl ? ' en su liga' : ''} y en ninguno coinciden el modelo y el historial.${cov < upcoming.length ? (isUcl ? ' El resto tiene algún equipo de fuera de las 5 grandes ligas.' : ' El resto tiene algún equipo con menos de 5 partidos.') : ''}`; })()) : `No hay partidos de ${esc(league.name)} en los próximos ${DAYS_AHEAD} días.`}</div>`}
       </div>
       <div class="card"><div class="card-head"><div><h2>Picks de jugadores</h2><div class="sub">Máximos goleadores y asistentes con partido en los próximos ${DAYS_AHEAD} días · el pick más probable de cada uno</div></div></div>
@@ -293,7 +298,7 @@ async function renderSoccerSafePicks(league) {
         <div class="sp-combo">${legs.map((x, i) => `<div class="sp-leg"><span class="sp-n">${i + 1}</span><img class="face fp-crest" src="${esc(teamLogo(x.m.H.team || {}))}" alt="" ${imgFallback}><div><b>${esc(x.label)}</b><small>${esc(x.match)}</small></div><span class="sp-prob">${pct(x.p)}</span></div>`).join('')}</div>
         <div class="sp-combo-p">${[2, 3, 4].filter((n) => n <= legs.length).map((n) => { const p = legs.slice(0, n).reduce((m, x) => m * x.p, 1); return `<div><span>${n} picks (1–${n}) · cuota justa ${odds(p)}</span><b>${pct(p)}</b></div>`; }).join('')}</div>
         <p class="note">ⓘ La probabilidad de una combinada es el producto de cada pick: cuantos más metas, más baja.</p></div>` : ''}
-      ${byMk.length ? `<div class="card"><div class="card-head"><div><h2>Acierto por mercado</h2><div class="sub">Backtest de los últimos 60 días en ${esc(league.name)} con el nivel ${esc(SP_LEVELS.find((l) => l.t === state.level)?.name || '')}</div></div></div>
+      ${byMk.length ? `<div class="card"><div class="card-head"><div><h2>Acierto por mercado</h2><div class="sub">Backtest de los últimos 60 días en ${esc(league.name)}</div></div></div>
         ${hbars(byMk.map((x) => ({ label: FP_MARKETS[x.k].name, value: x.hit * 100, display: `${pct(x.hit)} · ${x.n}`, tip: `${FP_MARKETS[x.k].name}|${Math.round(x.hit * x.n)} de ${x.n} picks acertados` })), { max: 100 })}</div>` : ''}
       <div class="card"><div class="card-head"><div><h2>Seguimiento de los picks</h2><div class="sub">Se guardan solos en este navegador y se marcan con el marcador final</div></div>
         ${trackAll.length ? '<button type="button" class="more-btn" id="fpclear">Borrar historial</button>' : ''}</div>
@@ -307,11 +312,11 @@ async function renderSoccerSafePicks(league) {
         <ol>
           <li><b>Modelo:</b> goles esperados de cada equipo con su ataque, la defensa del rival y el factor casa/fuera${mu ? ` (media de la liga: ${fmt(mu, 2)} goles por equipo)` : ''}; con ellos, un modelo de Poisson da la probabilidad de cada marcador y de cada mercado.</li>
           <li><b>Historial:</b> en cuántos de los últimos ${FP_HIST} partidos de cada equipo se habría cumplido ese mercado, suavizado para que un 10 de 10 no cuente como seguro.</li>
-          <li><b>Selección:</b> el modelo y el historial tienen que pasar del ${fmt(FP_FLOOR * 100, 0)}% y su media llegar al nivel de exigencia (90%, 92% o 94%). Hacen falta al menos 5 partidos de cada equipo${league.zones === 'ucl' ? ' en su liga' : ' en esta competición'}.</li>${league.zones === 'ucl' ? `
+          <li><b>Selección:</b> el modelo y el historial tienen que pasar del ${fmt(FP_FLOOR * 100, 0)}% y su media, calibrada, llegar al 90%. Hacen falta al menos 5 partidos de cada equipo${league.zones === 'ucl' ? ' en su liga' : ' en esta competición'}.</li>${league.zones === 'ucl' ? `
           <li><b>Champions:</b> como cada equipo juega pocos partidos de Champions, se usa su liga (solo LaLiga, Premier, Serie A, Bundesliga y Ligue 1) con los goles ajustados a la media de la Champions. Los partidos con un equipo de otra liga no tienen picks. No mide la diferencia de nivel entre ligas.</li>` : ''}
-          <li><b>Niveles:</b> en fútbol la muestra aún es pequeña y subir el nivel no siempre mejora: en la prueba, Normal acertó 92% (125 picks), Alta 89,6% (67) y Máxima 96,7% (30). La diferencia está dentro del ruido; fíate más del seguimiento real.</li>
+          <li><b>Calibración:</b> con la temporada 2025-26 entera (1.043 partidos de las 5 grandes ligas) la media de modelo e historial resultó optimista: prometía un 92,7% y acertaba un 85,8%. La probabilidad mostrada está corregida con esos datos; con la corrección, los picks de 90%+ acertaron un 94% (85 picks). En los mercados de partido subir la exigencia no mejoraba el acierto, así que solo cambia los picks de jugador.</li>
           <li><b>Jugadores:</b> los máximos goleadores y asistentes con su predicción de tiros (forma, defensa rival, casa/fuera, descanso) y sus últimos 10 partidos, con el mismo doble filtro. Backtest en las 5 grandes ligas: 91% (nivel normal), 93,5% (alta) y 94,6% (máxima). «2 tiros o más» se quitó porque solo acertaba un 82%.</li>
-          <li><b>Calibración:</b> probado con 415 partidos de las 5 grandes ligas: con el nivel normal acertó un 92% (125 picks). «Marca el visitante» se quitó porque fallaba demasiado (72–75% real cuando se esperaba 90%).</li>
+          <li><b>Mercados quitados:</b> «Marca el visitante» se quitó porque fallaba demasiado (72–75% real cuando se esperaba 90%).</li>
           <li><b>Cuota justa:</b> 1 ÷ probabilidad. Si la casa de apuestas paga menos, a la larga se pierde aunque se acierte mucho.</li>
         </ol>
         <p class="note">ⓘ No tiene en cuenta lesiones, rotaciones ni alineaciones. 90% no es 100%: de cada 10 picks, ~1 puede fallar.</p>
