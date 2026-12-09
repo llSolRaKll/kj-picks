@@ -35,6 +35,7 @@ function renderHome() {
     <section class="home-sec">
       <div class="sec-head"><div><h2>Pronósticos de fútbol</h2><span class="sub">Próximos partidos de las grandes ligas · algoritmo KJ Picks</span></div><a class="sec-link" href="#/esp.1/partidos">Todos los partidos</a></div>
       <div class="md-grid" id="homeSoccerPicks">${sk(150, 4)}</div>
+      <div id="homeFp"></div>
     </section>
 
     <div class="home-grid">
@@ -202,7 +203,7 @@ async function homeCompetition(key, alive) {
 async function homeSoccerPicks(alive) {
   const leagues = Object.entries(LEAGUES).filter(([, l]) => l.sport === 'soccer' && l.zones !== 'ucl');
   const today = new Date();
-  const days = [0, 1, 2, 3].map((i) => { const d = new Date(today); d.setDate(d.getDate() + i); return ymd(d); });
+  const days = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(today); d.setDate(d.getDate() + i); return ymd(d); });
   const per = await Promise.all(leagues.map(async ([k, l]) => {
     const [ctx, ...boards] = await Promise.all([soccerContext(l), ...days.map((d) => api(`site/site/v2/sports/soccer/${l.slug}/scoreboard?dates=${d}`).catch(() => ({ events: [] })))]);
     const ev = boards.flatMap((b) => b.events || []).filter((e) => e.competitions?.[0]?.status?.type?.state === 'pre');
@@ -234,5 +235,22 @@ async function homeSoccerPicks(alive) {
       <i class="d" style="width:${x.m.d * 100}%">${x.m.d > 0.12 ? pct(x.m.d) : ''}</i>
       <i class="l" style="width:${x.m.l * 100}%">${x.m.l > 0.12 ? pct(x.m.l) : ''}</i></div>
     <div class="md-chips"><span>+2,5: <b>${pct(x.m.over)}</b></span><span>Ambos marcan: <b>${pct(x.m.btts)}</b></span></div>
+    <div class="hp-pick" data-ev="${esc(x.e.id)}"></div>
   </a>`).join('');
+
+  // Después, sin bloquear: picks 90% (modelo + historial de los dos equipos, como en Picks 90%) de los partidos de los próximos 7 días
+  const all = per.flat().sort((a, b) => a.date - b.date).slice(0, 40);
+  const found = (await pool(all, 6, async (x) => {
+    const [gh, ga, ctx] = await Promise.all([teamMatches(x.l, x.H.id).catch(() => []), teamMatches(x.l, x.A.id).catch(() => []), soccerContext(x.l).catch(() => null)]);
+    const best = fpPicks(gh, ga, ctx?.leagueGA, SP_TARGET).sort((a, b) => b.p - a.p)[0];
+    return best ? { x, best, label: FP_MARKETS[best.key].label(nm(x.H), nm(x.A)) } : null;
+  })).filter((r) => r && r.best);
+  if (!alive()) return;
+  for (const r of found) {
+    const el = document.querySelector(`.hp-pick[data-ev="${CSS.escape(String(r.x.e.id))}"]`);
+    if (el) el.innerHTML = `<span class="hp-pick-k">Pick 90%</span><b>${esc(r.label)}</b><span class="hp-pick-p">${pct(r.best.p)}</span>`;
+  }
+  const fpBox = document.getElementById('homeFp');
+  if (fpBox && found.length) fpBox.innerHTML = `<div class="hp-fp"><div class="hp-fp-head"><b>Picks 90% de fútbol</b><span class="sub">Mercados que el modelo y el historial de los dos equipos dan como 90% o más · próximos 7 días</span></div>
+    <div class="sp-combo">${found.sort((a, b) => b.best.p - a.best.p).slice(0, 6).map((r) => `<a class="sp-leg" href="#/${r.x.k}/seguros"><img class="face fp-crest" src="${esc(r.x.l.logo)}" alt="" ${imgFallback}><div><b>${esc(r.label)}</b><small>${esc(nm(r.x.H))} – ${esc(nm(r.x.A))} · ${esc(whenText(r.x.date))}</small></div><span class="sp-prob">${pct(r.best.p)}</span></a>`).join('')}</div></div>`;
 }

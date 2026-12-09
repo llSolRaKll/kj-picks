@@ -194,3 +194,15 @@
 /* Picks de fútbol: escudo en lugar de cara, y el mercado como titular de la tarjeta */
 .sp-card header .fp-crest, .sp-leg .fp-crest { border-radius: 8px; object-fit: contain; background: #fff; padding: 4px; }
 .sp-line .fp-mk { font-size: 20px; letter-spacing: -.015em; }
+
+/* Portada: pick 90% del partido, si lo hay */
+.hp-pick:empty { display: none; }
+.hp-pick { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 13px; }
+.hp-pick b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-pick-k { font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.hp-pick-p { margin-left: auto; font-family: var(--mono); font-weight: 500; color: var(--accent); }
+.hp-fp { margin-top: 24px; }
+.hp-fp-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+.hp-fp-head b { font-size: 16px; font-weight: 600; }
+.hp-fp .sp-leg { color: var(--text); transition: background-color .15s var(--ease); }
+.hp-fp .sp-leg:hover { background: var(--surface-3); }
